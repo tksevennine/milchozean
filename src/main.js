@@ -7,6 +7,7 @@ import { meer, Kaemme, M, wasserY } from './meer.js';
 import { mandara, bergR } from './mandara.js';
 import { kurma, KOPF } from './kurma.js';
 import { koerper, kopf, VU, BAHN, punkt } from './vasuki.js';
+import { Zuengeln } from './schlangenkopf.js';
 import { Figuren } from './figuren.js';
 import { Steuerung } from './steuerung.js';
 import { MANDARA, START, KOPFSEITE, clamp, smooth } from './world.js';
@@ -21,7 +22,7 @@ const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(50, 1, 0.1
 initPaint();
 const wald = baeume(), berg = mandara(), schild = kurma(), drehpunkt = new THREE.Group();
 drehpunkt.position.set(MANDARA.x, 0, MANDARA.z); drehpunkt.add(berg);
-const wasser = meer(), kaemme = new Kaemme(), schlange = kopf(), figuren = new Figuren();
+const wasser = meer(), kaemme = new Kaemme(), schlange = kopf(), figuren = new Figuren(), zuengeln = new Zuengeln();
 szene.add(boden3d(), himalaya(), wald.gruppe, bueschel(), terrasse(), wasser, kaemme.gruppe, drehpunkt, schild, koerper(), schlange, figuren.gruppe, himmel());
 wasser.material.uniforms.uKopf.value.set(KOPF.x, KOPF.z);
 
@@ -62,6 +63,7 @@ function welt(dt, sofort) {
   schild.userData.kopf.rotation.x = -0.02 + 0.02 * Math.sin(q.zeit * 0.37); schild.userData.kopf.rotation.y = 0.2 + 0.04 * Math.sin(q.zeit * 0.21);
   punkt(BAHN.s1 + versatz, schlange.position);
   const k = schlange.userData.kopf; k.rotation.y = schlange.userData.gier + 0.12 * Math.sin(q.zeit * 0.4); k.rotation.x = 0.2 + 0.05 * Math.sin(q.zeit * 0.63);
+  zuengeln.schritt(dt, w, k.userData.kiefer);
   kaemme.schritt(dt);
   figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort);
 }

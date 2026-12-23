@@ -18,7 +18,7 @@ npm run build    # fertige Seite in dist/
 | `src/paint.js` | gemeinsame Malweise: flächige Schattierung, Konturen, Papierkorn, Dunst |
 | `src/tal.js`, `src/terrasse.js` | Boden, Hügel, Himalaya, Bäume, Ghat mit Chhatri |
 | `src/meer.js` | Wellenlinien, Strudel, Schaum, Wellenkämme |
-| `src/mandara.js`, `src/kurma.js`, `src/vasuki.js`, `src/figuren.js` | Berg, Schildkröte, Schlange, Devas und Asuras |
+| `src/mandara.js`, `src/kurma.js`, `src/vasuki.js`, `src/schlangenkopf.js`, `src/figuren.js` | Berg, Schildkröte, Schlange mit Kopf und züngelnder Zunge, Devas und Asuras |
 | `src/main.js` | Ablauf, Quirl-Takt, Vorkompilieren, automatische Auflösung |
 
 Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der Miniaturen. Sonst sähe man den Strudel vom Ufer aus nur als Strich.

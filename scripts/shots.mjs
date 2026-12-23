@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 // x, z, Gier°, Nick°, Augenhöhe (leer = zu Fuß), Vorlauf in s
 const B = {
-  start: [46, 128, 6, 1, , 0], terrasse: [0, -93, 0, 3, , 14], terrasse2: [0, -93, 0, 3, , 18.6], chhatri: [16, -58, 22, 4, , 0], ghat: [-20, -126, -140, 4, 9, 0], kobra: [-44, -180, 38, 8, 15, 14], kobraweit: [-30, -150, 30, 4, 10, 17], devagesicht: [38, -203, -40, 0, 7.5, 14], asuragesicht: [-36, -203, 40, 0, 7.5, 14], hoch: [0, -93, 0, 3, , 14],
+  start: [46, 128, 6, 1, , 0], terrasse: [0, -93, 0, 3, , 14], terrasse2: [0, -93, 0, 3, , 18.6], chhatri: [16, -58, 22, 4, , 0], ghat: [-20, -126, -140, 4, 9, 0], kobra: [-44, -180, 38, 8, 15, 14], kobraweit: [-30, -150, 30, 4, 10, 17], devagesicht: [38, -203, -40, 0, 7.5, 14], asuragesicht: [-36, -203, 40, 0, 7.5, 14], kopfvorn: [-46, -174, 38, 5, 23, 14.4], kopfseite: [-36, -206, 82, 1, 26, 14.4], kopfdrei: [-40, -188, 60, 5, 24, 15.6], hoch: [0, -93, 0, 3, , 14],
   strudel: [0, -200, 0, -14, 70, 14], kurma: [22, -235, 9, -2, 17, 14], berg: [30, -240, 13, 8, 50, 14], krone: [20, -310, 18, 5, 88, 0], wickel: [26, -290, 18, 0, 58, 14],
   kopf: [-46, -160, 24, 10, , 14], asuras: [-34, -176, 14, 7, , 16.5], devas: [42, -170, 0, 6, , 14], devasnah: [44, -194, -5, 7, , 14],
   west: [0, 20, 90, 3, , 0], sued: [0, 20, 180, 4, , 0], ost: [0, 20, -90, 3, , 0], oben: [0, 60, 0, -30, 190, 0],
