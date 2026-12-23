@@ -35,8 +35,8 @@ export function meerY(z) {
   return KIPP.hoch * (1 - Math.exp((-KIPP.steil * s) / KIPP.hoch));
 }
 
-const kap = (x) => Math.exp(-(((Math.abs(x) - 56) / 36) ** 4));
-export const uferZ = (x) => -109 - 102 * kap(x) - 14 * smooth(110, 170, Math.abs(x)) + (noise(x * 0.06, 3) - 0.5) * 7 * smooth(6, 20, Math.abs(x));
+const kap = (x) => Math.exp(-(((Math.abs(x) - 50) / 34) ** 4));
+export const uferZ = (x) => -109 - 114 * kap(x) - 14 * smooth(110, 170, Math.abs(x)) + (noise(x * 0.06, 3) - 0.5) * 7 * smooth(6, 20, Math.abs(x));
 
 // Abstand zur Talgrenze: negativ im Tal, positiv in den Hügeln. Nach Norden offen.
 export function hangAbstand(x, z) {
@@ -56,7 +56,7 @@ export function gelaende(x, z) {
   h += smooth(20, 70, s) * (0.6 + 2.2 * fbm(x * 0.013 + 4, z * 0.013));
   h += 6 * Math.exp(-((x / 24) ** 2) - ((z + 84) / 22) ** 2);
   const d = hangAbstand(x, z);
-  h += smooth(-12, 120, d) * (24 + 26 * fbm(x * 0.011 + 9, z * 0.011)) * smooth(-4, 60, s);
+  h += smooth(-12, 120, d) * (16 + 21 * fbm(x * 0.011 + 9, z * 0.011)) * smooth(-4, 60, s);
   if (z < TERRASSE.zNord + 3) {
     const unter = treppeY(Math.min(z, TERRASSE.zNord) - 0.7) - 0.5;
     if (h > unter) h = mix(unter, h, smooth(4.2, 9, Math.abs(x)));

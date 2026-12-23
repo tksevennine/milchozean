@@ -72,4 +72,4 @@ export function haut(reihen, { zu = true, deckel = false, uv, f = '#fff' } = {})
   return farbe(g, f);
 }
 
-export const dreh = (pts, seg = 16) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+export const dreh = (pts, seg = 16) => new THREE.LatheGeometry((pts[0][1] > pts.at(-1)[1] ? [...pts].reverse() : pts).map(([r, y]) => new THREE.Vector2(r, y)), seg);

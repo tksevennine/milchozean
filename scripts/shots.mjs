@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const B = {
   start: [46, 128, 6, 1, , 0], terrasse: [0, -93, 0, 3, , 14], terrasse2: [0, -93, 0, 3, , 18.6], chhatri: [16, -58, 22, 4, , 0], ghat: [-24, -120, -122, 6, 3, 0],
   strudel: [0, -200, 0, -14, 70, 14], kurma: [22, -235, 9, -2, 17, 14], berg: [30, -240, 13, 8, 50, 14], krone: [20, -310, 18, 5, 88, 0], wickel: [26, -290, 18, 0, 58, 14],
-  kopf: [-52, -140, 34, 9, , 14], asuras: [-46, -160, 14, 5, , 16.5], devas: [50, -158, -8, 5, , 14], devasnah: [52, -178, -5, 4, , 14],
+  kopf: [-46, -160, 24, 10, , 14], asuras: [-34, -176, 14, 7, , 16.5], devas: [42, -170, 0, 6, , 14], devasnah: [44, -194, -5, 7, , 14],
   west: [0, 20, 90, 3, , 0], sued: [0, 20, 180, 4, , 0], ost: [0, 20, -90, 3, , 0], oben: [0, 60, 0, -30, 190, 0],
 };
 const arg = process.argv.slice(2), nur = arg.find((a) => !a.startsWith('--'))?.split(',') ?? Object.keys(B);

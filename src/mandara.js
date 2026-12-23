@@ -6,13 +6,13 @@ import { V, haut, teil, verbinde, dreh, kontur, farbe } from './geo.js';
 import { zierband } from './textures.js';
 import { krone, laubMat } from './tal.js';
 
-export const FUSS = 21, SPITZE = 90, BAND = [[33, 38.5], [69, 74.5]], WICKEL = [43, 65];
+export const FUSS = 21, SPITZE = 90, BAND = [[34, 38], [71, 74.6]], WICKEL = [43, 65];
 // mittlerer Radius in Welthöhe y
 export const bergR = (y) => { const t = clamp((y - FUSS) / (SPITZE - FUSS)); return mix(27.5, 9.6, t ** 0.86) + 3.5 * (1 - smooth(0, 0.12, t)); };
 
 const zacke = (x) => { const f = x - Math.floor(x); return Math.min(f / 0.72, (1 - f) / 0.28); };
 function fels(a, y) {
-  const r = bergR(y), ruhig = Math.max(smooth(4.5, 0.5, Math.abs(y - 54) - 11), ...BAND.map(([u, o]) => smooth(3, 0.5, Math.abs(y - (u + o) / 2) - (o - u) / 2)));
+  const r = bergR(y), ruhig = Math.max(0.62 * smooth(4.5, 0.5, Math.abs(y - 54) - 11), ...BAND.map(([u, o]) => smooth(3, 0.5, Math.abs(y - (u + o) / 2) - (o - u) / 2)));
   const c = Math.cos(a), s = Math.sin(a), n = (f, k) => noise(c * f + 50 + k, s * f + 50 + y * 0.02 * f + k) - 0.5;
   // senkrechte Pfeiler, gestaffelte Absätze
   const pf = Math.abs(Math.sin(a * 4.5 + n(2, 1) * 5 + Math.floor(y / 11.5 + n(1.6, 9) * 1.6) * 1.9));
@@ -30,7 +30,7 @@ export function mandara() {
   const g = haut(reihen, { deckel: true, uv: (i, v) => [v, i / H], f: (p) => {
     const k = noise(p.x * 0.12 + 40, p.y * 0.09 + p.z * 0.1) , t = noise(p.x * 0.3 + 9, p.z * 0.3 + p.y * 0.35);
     const r = Math.hypot(p.x, p.z) - bergR(p.y);
-    return new THREE.Color('#75614f').lerp(new THREE.Color(k > 0.5 ? '#9b8268' : '#857a72'), 0.75).multiplyScalar(0.9 + 0.12 * t + clamp(r * 0.045, -0.24, 0.12));
+    return new THREE.Color('#75614f').lerp(new THREE.Color(k > 0.5 ? '#97806a' : '#857a72'), 0.75).multiplyScalar(0.9 + 0.12 * t + clamp(r * 0.045, -0.24, 0.12));
   } });
   g.setAttribute('aKontur', g.attributes.normal);
   const felsMat = malfarbe({ frag: { main: `
@@ -69,12 +69,12 @@ export function mandara() {
 
   // Büsche auf den Absätzen
   const r = rng(12), ms = [], hl = [];
-  for (let v = 0; v < 5000 && ms.length < 74; v++) {
+  for (let v = 0; v < 5000 && ms.length < 120; v++) {
     const a = r() * 6.2832, h = FUSS + 6 + r() * (SPITZE - FUSS - 9);
-    if (h > WICKEL[0] - 5 && h < WICKEL[1] + 3) continue;
+    if (h > WICKEL[0] - 4 && h < WICKEL[1] + 2) continue;
     if (BAND.some(([u, o]) => h > u - 3 && h < o + 1.6)) continue;
-    const q = fels(a, h), oben = fels(a, h + 1.6); if (q - oben < 1.0) continue;
-    const s = (1.0 + r() * 1.5) * (h > 78 ? 0.7 : 1);
+    const q = fels(a, h), oben = fels(a, h + 1.6); if (q - oben < 0.55) continue;
+    const s = (1.2 + r() * 1.9) * (h > 78 ? 0.7 : 1);
     ms.push(new THREE.Matrix4().compose(V(Math.cos(a) * (q - 0.3), h + s * 0.45, Math.sin(a) * (q - 0.3)), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r() * 6), V(s * 1.25, s, s * 1.25)));
     if (r() < 0.6) { const k = s * 0.65, b = a + 0.09; ms.push(new THREE.Matrix4().compose(V(Math.cos(b) * q, h + k * 0.2, Math.sin(b) * q), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r() * 6), V(k * 1.3, k, k * 1.3))); }
   }

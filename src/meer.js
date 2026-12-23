@@ -12,11 +12,11 @@ const HOEHE = /* glsl */ `
 float meerY(float z){ float t=-z-${KIPP.ab}.; float s=.5*(t+sqrt(t*t+${KIPP.weich ** 2}.)); return ${KIPP.hoch}.*(1.-exp(-${KIPP.steil}*s/${KIPP.hoch}.)); }
 float strudelY(float r, float a){ float v=smoothstep(170.,70.,r);
   float arm=sin(${ARME}.*a+${ENGE}*log(r)+uWirbel);
-  return -v*(3.+3.*uWucht)+v*arm*abs(arm)*(1.1+1.5*uWucht); }`;
+  return -v*(3.+3.*uWucht)+v*arm*abs(arm)*(1.5+2.2*uWucht); }`;
 export function wasserY(x, z) {
   const dx = x - MANDARA.x, dz = z - MANDARA.z, r = Math.hypot(dx, dz) + 1e-3, a = Math.atan2(dz, dx);
   const v = 1 - smooth(70, 170, r), arm = Math.sin(ARME * a + ENGE * Math.log(r) + M.uWirbel.value), w = M.uWucht.value;
-  return meerY(z) - v * (3 + 3 * w) + v * arm * Math.abs(arm) * (1.1 + 1.5 * w);
+  return meerY(z) - v * (3 + 3 * w) + v * arm * Math.abs(arm) * (1.5 + 2.2 * w);
 }
 
 function tiefenkarte() { // Geländehöhe für den Ufersaum
@@ -68,9 +68,9 @@ export function meer() {
         vec2 S=vec2(4./K,1.), sh=vec2(uWirbel*.045,uWirbel*.075);
         vec4 n=textureGrad(uPig,vec2(a,lr)*S*vec2(1.,1.1)+sh,gx*S,gy*S);
         vec4 m=textureGrad(uPig,vec2(a*2.,lr*3.)*S*.5+vec2(a*S.x,0.)+sh*1.7,gx*S*2.,gy*S*2.);
-        float w=(n.r-.5)*4.2+(m.g-.5)*1.3, arm=sin(ph+w);
-        c=mix(c,tief*.86,v*smoothstep(.1,-.6,arm)*.8);
-        float schaum=smoothstep(.30-.28*uWucht,.42-.28*uWucht,arm*.62+(m.g-.5)*1.5+(n.g-.5)*.9);
+        float w=(n.r-.5)*2.4+(m.g-.5)*.9, arm=sin(ph+w);
+        c=mix(c,tief*.8,v*smoothstep(.1,-.5,arm)*.95);
+        float schaum=smoothstep(.30-.28*uWucht,.42-.28*uWucht,arm*.72+(m.g-.5)*1.15+(n.g-.5)*.7);
         float px=length(vec2(${ARME}.*gx.x+${ENGE}*gx.y,${ARME}.*gy.x+${ENGE}*gy.y));
         float k1=sin(ph*5.+w*5.+n.g*3.), k2=sin(ph*5.+w*5.+n.g*3.-.9);
         float fein=1.-smoothstep(.5,1.5,px*5.);
@@ -79,7 +79,7 @@ export function meer() {
         c=mix(c,tinte,v*fein*smoothstep(.86,.96,k2)*mix(.75,.38,schaum));
         // Schaumsaum um Kurma und Kopf
         float e=length(q/vec2(54.,58.)), h=length((vW.xz-uKopf)/vec2(15.,20.));
-        float fuss=1.32+.34*(m.g-.5)*2.+.22*(n.r-.5)*2.+.12*uWucht;
+        float fuss=1.26+.34*(m.g-.5)*2.+.22*(n.r-.5)*2.+.12*uWucht;
         float rand=min(e/fuss, h/(1.05+.7*(m.g-.5)));
         float sa=smoothstep(1.02,.97,rand);
         float innen=smoothstep(.55,.62,m.g*.6+n.g*.4+.12*sin(ph*3.));
@@ -106,24 +106,25 @@ export function meer() {
 // Kleine Wellenkämme mit eingerollter Schaumkante, sie treiben auf den Spiralarmen nach innen
 export class Kaemme {
   constructor(n = 84) {
-    const reihen = [], prof = [[-1.7, -0.7], [-1.0, 0.1], [-0.3, 1.0], [0.25, 1.65], [0.85, 1.85], [1.25, 1.55], [1.2, 1.12], [0.9, 1.08], [0.72, 0.75], [0.62, 0.1], [0.75, -0.7]];
+    const reihen = [], prof = [[-1.7, -0.7], [-1.0, 0.1], [-0.3, 1.0], [0.25, 1.65], [0.85, 1.85], [1.25, 1.55], [1.2, 1.12], [0.9, 1.08], [0.72, 0.75], [0.62, 0.1], [0.75, -0.7]].map(([d, y]) => [d, y * 0.8]);
     for (let i = 0; i <= 18; i++) {
       const t = i / 18, h = Math.sin(Math.PI * t) ** 0.7 * (0.85 + 0.22 * Math.sin(t * 17)), x = (t - 0.5) * 9, b = -((t - 0.5) ** 2) * 5;
       reihen.push(prof.map(([d, y]) => V(x, y > 0 ? y * h : y, d * (0.45 + 0.55 * h) + b)));
     }
-    const g = haut(reihen, { zu: false, f: (p) => (p.y > 0.95 ? '#f0ebdc' : p.y > 0.55 ? '#a9c3c3' : '#6d97a3') });
+    const g = haut(reihen, { zu: false, f: (p) => '#fff' });
     kontur(g);
     const r = rng(5);
     this.teile = Array.from({ length: n }, (_, i) => ({ arm: i % ARME, t: r(), off: (r() - 0.5) * 0.55, s: 0.75 + r() * 0.8, tempo: 0.7 + r() * 0.5 }));
     this.gruppe = new THREE.Group();
-    this.netze = [malfarbe({ side: THREE.DoubleSide }), tusche({ dicke: 0.9, ton: '#33525c' })].map((m) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; this.gruppe.add(i); return i; });
+    this.netze = [malfarbe({ side: THREE.DoubleSide, frag: { main: `float k=texture2D(uPig,vec2(vO.x*.11,vO.z*.1)).g; float y=vO.y+(k-.5)*.7;
+      c=mix(vec3(.40,.565,.61),vec3(.58,.71,.72),smoothstep(.45,.5,y)); c=mix(c,vec3(.24,.39,.45),smoothstep(.1,.03,abs(fract(y*2.6)-.5))*.5*smoothstep(1.,.8,y)); c=mix(c,vec3(.93,.915,.85),smoothstep(.93,.98,y));` } }), tusche({ dicke: 0.9, ton: '#33525c' })].map((m) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; this.gruppe.add(i); return i; });
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.o = V(0, 1, 0); this.p = V(); this.s = V();
   }
   schritt(dt) {
     const w = M.uWucht.value;
     this.teile.forEach((k, i) => {
       k.t = (k.t + dt * k.tempo * (0.014 + 0.05 * w)) % 1;
-      const r = mix(152, 60, k.t), a = (Math.PI / 2 + k.arm * Math.PI * 2 - ENGE * Math.log(r) - M.uWirbel.value) / ARME + k.off * 0.5;
+      const r = mix(156, 70, k.t), a = (Math.PI / 2 + k.arm * Math.PI * 2 - ENGE * Math.log(r) - M.uWirbel.value) / ARME + k.off * 0.5;
       const x = MANDARA.x + Math.cos(a) * r, z = MANDARA.z + Math.sin(a) * r;
       const s = k.s * Math.sin(Math.PI * k.t) ** 0.5 * (0.75 + 0.75 * w) * 1.5;
       this.p.set(x, wasserY(x, z) - 0.25 * s, z);

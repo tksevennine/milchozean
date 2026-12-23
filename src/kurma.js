@@ -26,8 +26,8 @@ export function kurma() {
 
   // Kopf: Querschnitte von der Halswurzel bis zur Schnauze, z nach vorn
   const Q = [ // z, y, halbe Breite, oben, unten
-    [-36, -5, 9.5, 5.5, 6], [-28, -1, 8.8, 5.4, 6], [-20, 3.2, 8.0, 4.8, 5.4], [-13, 6.4, 7.6, 4.3, 4.6], [-7, 8.1, 8.6, 4.4, 4.2], [-1, 8.7, 9.8, 4.6, 4.0], [5, 8.6, 9.7, 4.2, 3.7],
-    [11, 8.0, 8.2, 3.3, 3.3], [16, 7.3, 6.2, 2.5, 2.7], [20, 6.7, 4.1, 1.8, 2.0], [22.4, 6.3, 2.2, 1.1, 1.3], [23.2, 6.1, 0.7, 0.4, 0.6]];
+    [-36, -5, 9.5, 5.5, 6], [-28, -1, 8.8, 5.4, 6], [-20, 3.2, 8.0, 4.8, 5.4], [-13, 6.4, 7.4, 4.0, 4.4], [-7, 8.1, 8.8, 3.9, 3.7], [-1, 8.7, 10.4, 3.9, 3.3], [5, 8.6, 10.0, 3.6, 3.1],
+    [11, 8.1, 8.0, 3.0, 2.8], [16, 7.5, 5.8, 2.3, 2.4], [20, 6.9, 3.7, 1.7, 1.9], [22.8, 6.4, 1.9, 1.0, 1.3], [24, 6.1, 0.6, 0.35, 0.7]];
   const lagen = [], C = 40;
   const kurve = new THREE.CatmullRomCurve3(Q.map(([z, y]) => V(0, y, z))), masse = new THREE.CatmullRomCurve3(Q.map(([, , w, o, u]) => V(w, o, u)));
   for (let i = 0; i <= 60; i++) {
@@ -43,25 +43,27 @@ export function kurma() {
   }
   const kg = haut(lagen, { deckel: true, f: (v) => {
     const h = smooth(-14, 2, v.z);
-    return new THREE.Color('#54806b').lerp(new THREE.Color('#8f9f6d'), h * 0.75).lerp(new THREE.Color('#cdbd8a'), smooth(1.4, -2.2, v.y - (v.z > -13 ? 7.6 - Math.max(0, v.z - 6) * 0.08 : 1)) * 0.85);
+    return new THREE.Color('#6c8a62').lerp(new THREE.Color('#a3a167'), h * 0.75).lerp(new THREE.Color('#cdbd8a'), smooth(1.4, -2.2, v.y - (v.z > -13 ? 7.6 - Math.max(0, v.z - 6) * 0.08 : 1)) * 0.85);
   } });
   const teile = [];
   for (const s of [-1, 1]) {
     // mandelförmiges, halb geschlossenes Auge, seitlich vorn unter der Braue
     const lid = new THREE.SphereGeometry(1, 20, 12);
-    teile.push(teil(lid, '#5b7550', [s * 7.75, 10.05, 8.0], [0, s * 0.42, s * -0.28], [0.75, 1.25, 2.35]));
-    teile.push(teil(new THREE.SphereGeometry(1, 20, 12), '#d7bd77', [s * 8.02, 9.82, 8.15], [0, s * 0.42, s * -0.28], [0.72, 0.72, 1.85]));
-    teile.push(teil(new THREE.SphereGeometry(1, 14, 10), '#241c17', [s * 8.32, 9.8, 8.55], [0, s * 0.42, s * -0.28], [0.55, 0.66, 0.66]));
-    teile.push(teil(new THREE.SphereGeometry(1, 8, 6), '#2b2a20', [s * 1.35, 7.35, 21.7], [0, s * 0.5, 0], [0.3, 0.26, 0.45]));
-    const maul = [], k = new THREE.CatmullRomCurve3([V(s * 9.2, 7.9, 1.5), V(s * 8.75, 7.05, 6), V(s * 7.45, 6.9, 12), V(s * 5.4, 6.55, 17), V(s * 2.4, 6.0, 22.3), V(0, 5.9, 23.35)]);
+    teile.push(teil(lid, '#5b7550', [s * 7.75, 9.95, 8.6], [0, s * -0.38, s * 0.3], [0.95, 1.2, 2.7]));
+    teile.push(teil(new THREE.SphereGeometry(1, 20, 12), '#d7bd77', [s * 8.2, 9.75, 8.9], [0, s * -0.38, s * 0.3], [0.8, 0.72, 2.0]));
+    teile.push(teil(new THREE.SphereGeometry(1, 14, 10), '#241c17', [s * 8.62, 9.72, 9.3], [0, s * -0.38, s * 0.3], [0.5, 0.64, 0.7]));
+    teile.push(teil(new THREE.SphereGeometry(1, 8, 6), '#2b2a20', [s * 1.25, 7.15, 22.3], [0, s * 0.5, 0], [0.3, 0.26, 0.45]));
+    const maul = [], k = new THREE.CatmullRomCurve3([V(s * 10.1, 8.3, 1), V(s * 9.6, 7.4, 6), V(s * 7.7, 7.15, 12), V(s * 5.2, 6.7, 17), V(s * 2.1, 6.05, 22.8), V(0, 5.85, 24.1)]);
     maul.push(farbe(new THREE.TubeGeometry(k, 40, 0.24, 6), '#2c2f22')); teile.push(...maul);
   }
-  // goldenes Stirnzeichen
-  teile.push(teil(new THREE.SphereGeometry(1, 14, 8), '#bd9040', [0, 12.55, 7.5], [0.18, 0, 0], [0.75, 0.3, 1.7]));
   const hautMat = malfarbe({ frag: { main: `
     vec2 q=vec2(atan(vO.x,vO.y-5.)*4.2,vO.z*.42); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q)-.5; float d=length(f*vec2(1.,1.1));
     float hals=1.-smoothstep(-3.,9.,vO.z);
-    c*=1.-.3*smoothstep(.40,.5,d)*(.35+.65*hals); c=mix(c,c*1.13,smoothstep(.3,.1,d)*hals);` } });
+    c*=1.-.3*smoothstep(.40,.5,d)*(.35+.65*hals); c=mix(c,c*1.13,smoothstep(.3,.1,d)*hals);
+    // gemalte Streifen vom Auge zum Hals und Linien auf dem Schnabel
+    float w=abs(atan(vO.x,vO.y-8.)); float z=vO.z;
+    for(int i=0;i<3;i++){ float y=w-(.62+float(i)*.36)-.05*sin(z*.3+float(i)); float b=.085*smoothstep(-30.,-4.,z)*smoothstep(7.-float(i)*1.5,1.,z); c=mix(c,vec3(.80,.70,.42),smoothstep(b+.012,b-.012,abs(y))*step(.01,b)); c=mix(c,vec3(.18,.24,.17),smoothstep(.02,.008,abs(abs(y)-b-.012))*step(.012,b)*.7); }
+    float m=abs(fract(w*3.2)-.5); c*=1.-.25*smoothstep(.05,.02,m)*smoothstep(10.,15.,z)*step(7.,vO.y);` } });
   const kopf = new THREE.Group();
   kopf.add(bild(kontur(kg), hautMat, { linie: tusche({ dicke: 1.8, ton: '#1c2a20' }) }), bild(verbinde(teile), malfarbe(), { linie: tusche({ dicke: 0.8 }) }));
   kopf.position.set(KOPF.x, 6, KOPF.z - MANDARA.z); kopf.rotation.set(-0.02, 0.2, 0);

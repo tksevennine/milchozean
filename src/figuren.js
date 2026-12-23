@@ -18,7 +18,7 @@ function baue(art, i) {
   const saum = deva ? wahl(['#8f3b2c', '#5f7a62', '#a2543a']) : wahl(['#c08a43', '#a87f3c', '#7c8a63']);
   const schal = deva ? wahl(['#7f9a80', '#a9503c', '#6f8f98', '#b4694a']) : wahl(['#3f5a55', '#a0683c', '#4a4f6e', '#7b3b30']);
   const K = (b, geo, f, p, ro, s) => { const g = teil(geo, f, p, ro, s).toNonIndexed(); g.setAttribute('aBone', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(b), 1)); T.push(g); };
-  const kug = (a = 12, b = 9) => new THREE.SphereGeometry(1, a, b), ring = (R, t) => new THREE.TorusGeometry(R, t, 5, 16);
+  const kug = (a = 9, b = 7) => new THREE.SphereGeometry(1, a, b), ring = (R, t) => new THREE.TorusGeometry(R, t, 4, 12);
   const breit = deva ? 1 : 1.14;
   // Becken und Tuch
   K(0, dreh([[0, -0.2], [0.17, -0.2], [0.2, -0.08], [0.185, 0.04], [0.155, 0.1], [0, 0.1]], 16), tuch, [0, 0, 0], [0, 0, 0], [breit, 1, 0.88]);
@@ -36,12 +36,12 @@ function baue(art, i) {
   const zipf = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.14, 0.44, -0.1), V(-0.2, 0.34, -0.26), V(-0.16, 0.12, -0.34), V(-0.24, -0.08, -0.5)]), 14, 0.035, 5);
   K(1, zipf, schal, [0, 0, 0], [0, 0, 0], [1, 1, 1]);
   // Kopf, Ursprung am Hals, Gesicht nach +z
-  K(2, kug(18, 14), haut, [0, 0.135, 0.01], [0, 0, 0], [0.098, 0.128, 0.112]);
+  K(2, kug(14, 10), haut, [0, 0.135, 0.01], [0, 0, 0], [0.098, 0.128, 0.112]);
   K(2, kug(), haut, [0, 0.055, 0.05], [0, 0, 0], [0.066, 0.05, 0.062]);
   K(2, new THREE.ConeGeometry(0.02, 0.07, 6), haut, [0, 0.128, 0.122], [-0.28, 0, 0], [1, 1, 1.3]);
   K(2, kug(8, 6), deva ? '#a4513f' : '#6e2c24', [0, 0.073, 0.106], [0, 0, 0], [0.026, 0.009, 0.012]);
   const haar = '#2a2220';
-  K(2, kug(16, 12), haar, [0, 0.165, -0.028], [0, 0, 0], [0.106, 0.118, 0.106]);
+  K(2, kug(12, 9), haar, [0, 0.165, -0.028], [0, 0, 0], [0.106, 0.118, 0.106]);
   K(2, kug(10, 8), haar, [0, 0.05, -0.095], [0.2, 0, 0], deva ? [0.07, 0.085, 0.045] : [0.115, 0.12, 0.06]);
   for (const s of [-1, 1]) {
     // lange Mandelaugen wie auf den Miniaturen
@@ -61,7 +61,7 @@ function baue(art, i) {
     for (const x of [-1, 0, 1]) K(2, dreh([[0.03, 0], [0.034, 0.03], [0.018, 0.07], [0, 0.1]], 7), '#d3af62', [x * 0.062, 0.235, 0.096 - Math.abs(x) * 0.024], [-0.1, x * 0.5, -x * 0.12], [1, 1, 0.5]);
     K(2, kug(8, 6), '#8f3226', [0, 0.262, 0.115], [0, 0, 0], [0.013, 0.02, 0.01]);
     // blasser Nimbus in Blickrichtung des Ufers, also quer zum Gesicht
-    K(2, new THREE.CylinderGeometry(0.265, 0.265, 0.008, 40), '#d9d2a0', [0, 0.2, -0.01], [0, 0, Math.PI / 2]);
+    K(2, new THREE.CylinderGeometry(0.265, 0.265, 0.008, 28), '#d9d2a0', [0, 0.2, -0.01], [0, 0, Math.PI / 2]);
     K(2, ring(0.262, 0.009), gold, [0, 0.2, -0.01], [0, Math.PI / 2, 0], [1, 1, 1]);
   } else {
     if (i % 2 === 0) for (const s of [-1, 1]) { // geschwungene Hörner
@@ -74,9 +74,9 @@ function baue(art, i) {
   // Arme: Gelenk oben, Glied entlang -y
   for (const [o, u] of [[3, 4], [5, 6]]) {
     K(o, kug(10, 8), haut, [0, 0, 0], [0, 0, 0], [0.066 * breit, 0.066, 0.064]);
-    K(o, new THREE.CylinderGeometry(0.058 * breit, 0.042 * breit, LEN.arm, 10), haut, [0, -LEN.arm / 2, 0]);
+    K(o, new THREE.CylinderGeometry(0.058 * breit, 0.042 * breit, LEN.arm, 8), haut, [0, -LEN.arm / 2, 0]);
     K(o, ring(0.057 * breit, 0.014), gold, [0, -0.12, 0], [Math.PI / 2, 0, 0]);
-    K(u, new THREE.CylinderGeometry(0.044 * breit, 0.031, LEN.arm, 10), haut, [0, -LEN.arm / 2, 0]);
+    K(u, new THREE.CylinderGeometry(0.044 * breit, 0.031, LEN.arm, 8), haut, [0, -LEN.arm / 2, 0]);
     K(u, kug(8, 6), haut, [0, 0, 0], [0, 0, 0], [0.043 * breit, 0.043, 0.043]);
     K(u, ring(0.036, 0.013), gold, [0, -LEN.arm + 0.045, 0], [Math.PI / 2, 0, 0]);
     K(u, kug(10, 8), haut, [0, -LEN.arm - 0.03, 0.008], [0, 0, 0], [0.038, 0.055, 0.045]);
@@ -130,7 +130,7 @@ export class Figuren {
       const zl = mix(0.13, 0.52, kraft) - 0.16 * smooth(0.1, 0.9, -meins) * wucht + 0.03 * Math.sin(zeit * 1.3 + f.ph);
       f.neig += (zl - f.neig) * (sofort ? 1 : 1 - Math.exp(-dt * 5));
       const ne = f.neig;
-      const rad = deva ? 0.85 : 1.72; // Körperradius Vasukis in der Reihe
+      const rad = deva ? 0.85 : 1.3; // Körperradius Vasukis in der Reihe
       const stand = p.clone().addScaledVector(quer, f.seite * (rad + 0.2 * S)).addScaledVector(vorn, -0.12 * S);
       const erde = Math.max(gelaende(stand.x, stand.z), 0.35);
       const becken = stand.clone().addScaledVector(vorn, -ne * 0.62 * S); becken.y = erde + S * (0.9 - 0.2 * Math.max(0, ne) + 0.008 * Math.sin(zeit * 2.2 + f.ph));

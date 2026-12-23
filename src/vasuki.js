@@ -7,15 +7,15 @@ import { V, haut, teil, verbinde, kontur, farbe, dreh } from './geo.js';
 import { schuppen } from './textures.js';
 import { bergR, WICKEL } from './mandara.js';
 
-export const GROSS = 3.5; // Maßstab der Götter und Dämonen
+export const GROSS = 3.9; // Maßstab der Götter und Dämonen
 const WINDUNGEN = 2.5, N = 2048;
 // Reihen auf den beiden Landzungen, Seite: 1 = Schwanz, -1 = Kopf (vor Spiegelung)
-export const REIHE = { x0: 31, z0: -201, x1: 65, z1: -191 };
-const griff = (x, z) => Math.max(gelaende(x, z), 0.6) + 1.02 * GROSS;
+export const REIHE = { x0: 27, z0: -212, x1: 58, z1: -205 };
+const griff = (x, z) => Math.max(gelaende(x, z), 0.6) + 0.98 * GROSS;
 
 const radius = (u) => { // u: 0 Schwanzspitze, 1 Halsansatz
   const a = mix(0.16, 0.8, smooth(0, 0.035, u)), b = mix(a, 2.75, smooth(0.05, 0.42, u));
-  return u < 0.05 ? a : mix(b, 1.7, smooth(0.66, 0.93, u));
+  return u < 0.05 ? a : mix(b, 1.3, smooth(0.64, 0.9, u));
 };
 
 function ende(seite) { // vom Berg zum Ufer, dann entlang der Reihe und auslaufend
@@ -27,8 +27,8 @@ function ende(seite) { // vom Berg zum Ufer, dann entlang der Reihe und auslaufe
     p.push(V(x, basis + abst + 3.1 * Math.sin(t * Math.PI * 2 * 2.5 + 2.2) * smooth(0.22, 0.45, t) * smooth(1, 0.8, t), z));
   }
   for (let i = 1; i <= 5; i++) { const x = mix(REIHE.x0, REIHE.x1, i / 5), z = mix(REIHE.z0, REIHE.z1, i / 5); p.push(V(x, griff(x, z), z)); }
-  const aus = seite > 0 ? [[73, -187, 0.8], [81, -179, 0.5], [84, -168, 0.38], [82, -157, 0.36], [75, -150, 0.36], [68, -148, 0.36]] : [[75, -188, 1], [85, -185, 1], [95, -182, 1]];
-  for (const [x, z, k] of aus) p.push(V(x, seite > 0 ? Math.max(gelaende(x, z), 0.6) + (griff(x, z) - gelaende(x, z)) * (k - 0.25) + 0.3 : griff(70, -189), z));
+  const aus = seite > 0 ? [[66, -201, 0.8], [73, -193, 0.5], [76, -182, 0.38], [74, -171, 0.36], [67, -164, 0.36], [60, -162, 0.36]] : [[68, -203, 1], [78, -201, 1], [88, -199, 1]];
+  for (const [x, z, k] of aus) p.push(V(x, seite > 0 ? Math.max(gelaende(x, z), 0.6) + (griff(x, z) - gelaende(x, z)) * (k - 0.25) + 0.3 : griff(62, -204), z));
   for (const q of p) q.x *= seite * -KOPFSEITE;
   return p;
 }
@@ -121,11 +121,11 @@ export function kopf() {
   for (let i = 0; i <= A; i++) {
     const t = i / A, q = mitte.getPointAt(t), tg = mitte.getTangentAt(t), n = O.clone().multiplyScalar(-1).lerp(F, smooth(0.08, 0.42, t));
     n.addScaledVector(tg, -n.dot(tg)).normalize(); const w = V().crossVectors(tg, n).normalize();
-    const h = smooth(0.36, 0.70, t) * (1 - smooth(0.74, 0.985, t) ** 1.25), br = mix(1.7, 7.0, h) * mix(1, 1.05, t), di = mix(1.62, 0.8, h);
+    const h = smooth(0.36, 0.70, t) * (1 - smooth(0.74, 0.985, t) ** 1.25), br = mix(1.3, 7.0, h) + 0.45 * smooth(0, 0.35, t) * (1 - h), di = mix(1.24, 0.8, h) + 0.4 * smooth(0, 0.35, t) * (1 - h);
     lagen.push(Array.from({ length: C }, (_, j) => {
-      const e = Math.PI + (j / C) * Math.PI * 2, c = Math.cos(e), s = Math.sin(e); // j=C/2: vorn (Bauch)
+      const e = Math.PI - (j / C) * Math.PI * 2, c = Math.cos(e), s = Math.sin(e); // j=C/2: vorn (Bauch)
       const seit = s, vorn = -c;
-      return q.clone().addScaledVector(w, seit * br).addScaledVector(n, -vorn * -1 * di * (1 - 0.55 * h * seit * seit) + h * 1.9 * seit * seit);
+      return q.clone().addScaledVector(w, seit * br).addScaledVector(n, -vorn * di * (1 - 0.55 * h * seit * seit) + h * 1.9 * seit * seit);
     }));
     dunkel.push(h);
   }
@@ -160,21 +160,21 @@ export function kopf() {
   const schaedel = haut(kl, { deckel: true, f: (p) => (p.y < 0.05 - Math.max(0, p.z - 3) * 0.05 ? '#dcc793' : p.y > 1.4 ? '#5d7040' : '#6f8349') });
   const t = [], sp = (f, p, r, s) => t.push(teil(new THREE.SphereGeometry(1, 16, 10), f, p, r, s));
   for (const s of [-1, 1]) {
-    sp('#4a5c34', [s * 2.05, 1.62, 2.7], [0.1, s * 0.34, s * -0.45], [0.42, 0.34, 1.75]); // Braue
-    sp('#cda24c', [s * 2.4, 1.08, 2.95], [0.08, s * 0.34, s * -0.3], [0.32, 0.42, 1.12]);
-    sp('#1d1712', [s * 2.58, 1.08, 3.05], [0.08, s * 0.34, s * -0.3], [0.2, 0.4, 0.3]);
+    sp('#4a5c34', [s * 2.05, 1.62, 2.7], [0.1, s * 0.34, s * -0.45], [0.42, 0.26, 1.75]); // Braue
+    sp('#cda24c', [s * 2.52, 1.02, 2.95], [0.08, s * 0.34, s * -0.3], [0.2, 0.25, 0.95]);
+    sp('#1d1712', [s * 2.66, 1.02, 3.1], [0.08, s * 0.34, s * -0.3], [0.12, 0.25, 0.2]);
     sp('#2b2a1c', [s * 0.62, 0.42, 6.75], [0, s * 0.6, 0], [0.12, 0.1, 0.2]);
     t.push(farbe(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * 2.95, 0.35, 0.2), V(s * 2.88, -0.02, 2), V(s * 2.3, -0.12, 4), V(s * 1.65, -0.18, 5.8), V(s * 0.95, -0.22, 7.05), V(0, -0.22, 7.6)]), 30, 0.085, 5), '#2c2a1a'));
-    t.push(farbe(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, -0.25, 7.4), V(s * 0.05, -0.35, 8.7), V(s * 0.12, -0.75, 9.7), V(s * 0.62, -0.9, 10.7)]), 14, 0.09, 5), '#9c3b2e'));
+    t.push(farbe(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, -0.25, 7.4), V(s * 0.05, -0.35, 8.7), V(s * 0.12, -0.75, 9.7), V(s * 0.62, -0.9, 10.7)]), 14, 0.05, 5), '#9c3b2e'));
   }
   // schmales Diadem mit Edelstein
   t.push(teil(new THREE.TorusGeometry(1.95, 0.2, 6, 28, Math.PI), '#bd9040', [0, 0.95, -0.5], [-0.25, 0, 0], [1.28, 0.78, 1]));
-  for (const [x, h] of [[0, 2.7], [-0.95, 1.9], [0.95, 1.9], [-1.75, 1.2], [1.75, 1.2]]) t.push(teil(dreh([[0.42, 0], [0.5, 0.25], [0.3, 0.55], [0.12, 0.85], [0, 1]], 8), '#c29645', [x, 2.35 - x * x * 0.16, -0.7], [-0.25, 0, -x * 0.22], [1, h, 0.7]));
+  for (const [x, h] of [[0, 2.0], [-0.75, 1.5], [0.75, 1.5], [-1.4, 1.15], [1.4, 1.15], [-1.95, 0.85], [1.95, 0.85]]) t.push(teil(dreh([[0.42, 0], [0.5, 0.25], [0.3, 0.55], [0.12, 0.85], [0, 1]], 8), '#c29645', [x, 2.35 - x * x * 0.16, -0.7], [-0.25, 0, -x * 0.22], [1, h, 0.7]));
   sp('#8f3226', [0, 2.75, -0.15], [0, 0, 0], [0.34, 0.45, 0.25]);
   const sk = malfarbe({ frag: { main: `vec2 q=vec2(vO.x*1.5,vO.z*1.05); q.x+=.5*mod(floor(q.y),2.); float d=length(fract(q)-.5); c*=1.-.28*smoothstep(.40,.5,d)*smoothstep(.75,1.2,vO.y);` } });
   k.add(bild(kontur(schaedel), sk, { linie: tusche({ dicke: 1.6, ton: '#20291c' }) }), bild(verbinde(t), malfarbe(), { linie: tusche({ dicke: 0.8, ton: '#20291c' }) }));
-  k.scale.setScalar(1.3); k.position.copy(mitte.getPointAt(1)).addScaledVector(F, 0.6);
-  k.rotation.order = 'YXZ'; k.rotation.set(0.2, Math.atan2(F.x, F.z) + 0.42, 0);
+  k.scale.setScalar(1.45); k.position.copy(mitte.getPointAt(1)).addScaledVector(F, 0.6);
+  k.rotation.order = 'YXZ'; k.rotation.set(0.2, Math.atan2(F.x, F.z) + 0.3, 0);
   g.add(k); g.userData.kopf = k; g.userData.gier = k.rotation.y;
   return g;
 }

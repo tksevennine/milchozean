@@ -26,8 +26,8 @@ export function himmel() {
 export function boden3d() {
   // Raster, im Tal fein, außen gröber
   const xs = [], zs = [];
-  for (let i = -130; i <= 130; i++) { const t = i / 130; xs.push(Math.sign(t) * (Math.abs(t) * 210 + 230 * Math.abs(t) ** 5)); }
-  for (let j = 0; j <= 230; j++) { const t = j / 230; zs.push(-232 + t * 400 + 250 * t ** 6); }
+  for (let i = -100; i <= 100; i++) { const t = i / 100; xs.push(Math.sign(t) * (Math.abs(t) * 210 + 230 * Math.abs(t) ** 5)); }
+  for (let j = 0; j <= 180; j++) { const t = j / 180; zs.push(-246 + t * 400 + 250 * t ** 6); }
   const pos = [], uv = [], idx = [], C = xs.length;
   for (const z of zs) for (const x of xs) { pos.push(x, gelaende(x, z), z); uv.push(z - uferZ(x), hangAbstand(x, z)); }
   for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < C - 1; i++) { const a = j * C + i; idx.push(a, a + C, a + 1, a + 1, a + C, a + C + 1); }
@@ -39,12 +39,12 @@ export function boden3d() {
   const mat = malfarbe({ frag: { main: `
     float a=texture2D(uPig, vW.xz*.0052).r, b=texture2D(uPig, vW.xz*.019+.3).g, k=texture2D(uPig, vW.xz*.11).g;
     float w=a*.72+b*.28+(k-.5)*.05;
-    vec3 gras=vec3(.655,.655,.42), wiese=vec3(.555,.60,.375), erde=vec3(.765,.665,.475), sand=vec3(.84,.765,.60);
+    randK=.06; vec3 gras=vec3(.695,.69,.475), wiese=vec3(.625,.65,.44), erde=vec3(.80,.71,.53), sand=vec3(.86,.795,.65);
     c=mix(erde,gras,smoothstep(.445,.46,w));
     c=mix(c,wiese,smoothstep(.565,.58,w));
     c*=1.-.13*(smoothstep(.012,.0,abs(w-.452))+smoothstep(.01,.0,abs(w-.572)));
     float hg=smoothstep(4.,34.,vUv.y+(b-.5)*34.);
-    vec3 huegel=mix(vec3(.50,.565,.375),vec3(.61,.62,.41),smoothstep(.46,.5,b));
+    vec3 huegel=mix(vec3(.545,.60,.43),vec3(.645,.655,.465),smoothstep(.46,.5,b));
     c=mix(c,huegel,hg*.9);
     float s=vUv.x+(b-.5)*16.;
     c=mix(sand,c,smoothstep(11.,14.,s));
@@ -70,17 +70,17 @@ export function himalaya() {
       float g=t-22.-90.*q.g*smoothstep(60.,210.,vG)-34.*p.r;
       vec3 c=mix(schnee,fels,smoothstep(-1.5,1.5,g));
       c=mix(c,uFels*.72,.55*smoothstep(2.6,1.4,t));
-      c=mix(uDunst,c,smoothstep(20.,215.,h)*uFern);
+      c=mix(uDunst,c,smoothstep(20.,190.,h)*uFern);
       gl_FragColor=vec4(papier(c),1.); }`,
     uniforms: { ...U, uFels: { value: new THREE.Color('#8fa6b2') }, uFern: { value: 0.85 } }, side: THREE.DoubleSide,
   });
-  for (const [R, hoehe, fern, sa, fe] of [[1500, 330, 0.62, 5, '#a3b6bf'], [1250, 225, 0.85, 11, '#8fa6b2']]) {
+  for (const [R, hoehe, fern, sa, fe] of [[1500, 430, 0.6, 5, '#a3b6bf'], [1250, 290, 0.85, 11, '#8fa6b2']]) {
     const r = rng(sa), gipfel = [], pos = [], uv = [], ag = [], idx = [], n = 900;
     const a0 = -0.62 * Math.PI, a1 = 0.62 * Math.PI; // Winkel um Süden, Norden bleibt offen
-    for (let i = 0; i < 26; i++) gipfel.push({ a: mix(a0, a1, (i + r() * 0.8) / 26), h: 0.55 + r() * 0.45, w: 0.1 + r() * 0.09 });
+    for (let i = 0; i < 26; i++) gipfel.push({ a: mix(a0, a1, (i + r() * 0.8) / 26), h: 0.55 + r() * 0.45, w: 0.17 + r() * 0.13 });
     for (let i = 0; i <= n; i++) {
       const a = mix(a0, a1, i / n);
-      let g = 0.24;
+      let g = 0.36;
       for (const p of gipfel) g = Math.max(g, p.h * (1 - (Math.abs(a - p.a) / p.w) ** 0.88));
       g = g * hoehe + (fbm(a * 34, sa) - 0.5) * 34;
       g *= smooth(0, 0.35, Math.min(a - a0, a1 - a));

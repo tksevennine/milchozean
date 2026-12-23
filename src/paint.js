@@ -19,13 +19,14 @@ export const GLSL = /* glsl */ `
 uniform vec3 uSonne, uDunst; uniform sampler2D uPig; uniform float uZeit; uniform vec2 uAufl;
 vec3 dunst(vec3 c, float d){ return mix(c, uDunst, (1.-exp(-pow(d/1150.,1.25)))*.95); }
 vec3 papier(vec3 c){ float k=texture2D(uPig, gl_FragCoord.xy/uAufl.y*6.).b; return c*(.968+.064*k); }
+float randK=.3;
 vec3 malen(vec3 c, vec3 N, vec3 W){
   vec3 E=cameraPosition-W; float d=length(E); E/=d;
   vec4 p=texture2D(uPig, W.xz*.021+W.y*vec2(.017,.023));
   float l=dot(N,uSonne)*.5+.5+(p.g-.5)*.12;
   float s=smoothstep(.34,.40,l)*.5+smoothstep(.63,.70,l)*.5;
   c*=mix(vec3(.63,.62,.69),vec3(1.05,1.03,.97),s);
-  c*=1.-.3*smoothstep(.5,1.,1.-abs(dot(N,E)));
+  c*=1.-randK*smoothstep(.5,1.,1.-abs(dot(N,E)));
   c*=.93+.14*p.r;
   return dunst(papier(c),d);
 }`;
