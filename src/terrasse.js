@@ -22,7 +22,7 @@ export function terrasse() {
       const l = 8 * T.tritt, z = T.zNord - l * (k + 0.5), y = T.y - k * 8 * T.stufe - 0.2;
       quader(0.8, 5, l, s * (T.treppeHalb + 0.4), y - 2.5, z, S3);
       quader(0.95, 0.2, l + 0.1, s * (T.treppeHalb + 0.4), y, z, S2);
-      t.push(teil(dreh([[0.3, 0], [0.3, 0.12], [0.18, 0.2], [0.34, 0.45], [0.3, 0.7], [0.1, 0.92], [0, 1]], 10), S2, [s * (T.treppeHalb + 0.4), y + 0.1, z - l / 2 + 0.5], [0, 0, 0], [0.72, 0.72, 0.72]));
+      t.push(teil(dreh([[0.3, 0], [0.3, 0.12], [0.18, 0.2], [0.34, 0.45], [0.3, 0.7], [0.1, 0.92], [0, 1]], 16), S2, [s * (T.treppeHalb + 0.4), y + 0.1, z - l / 2 + 0.5], [0, 0, 0], [0.72, 0.72, 0.72]));
     }
     // niedrige Brüstung an den Seiten der Plattform
     quader(0.3, 0.55, tief, s * (T.halb - 0.15), T.y + 0.27, mz, S3);

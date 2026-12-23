@@ -22,7 +22,7 @@ function fels(a, y) {
 }
 
 export function mandara() {
-  const berg = new THREE.Group(), H = 150, S = 220, reihen = [];
+  const berg = new THREE.Group(), H = 116, S = 168, reihen = [];
   for (let i = 0; i <= H; i++) {
     const y = FUSS - 2 + ((SPITZE - FUSS + 2) * i) / H;
     reihen.push(Array.from({ length: S }, (_, j) => { const a = -(j / S) * Math.PI * 2, r = fels(a, y); return V(Math.cos(a) * r, y, Math.sin(a) * r); }));

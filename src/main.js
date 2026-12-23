@@ -56,7 +56,7 @@ function welt(dt, sofort) {
   const versatz = -form * WEG * w; // positiv: Richtung Kopf, die Asuras ziehen. Die Devas beginnen
   q.zug = -Math.cos(q.takt) * w;
   VU.uVersatz.value = versatz; VU.uSchlaengel.value += dt * (0.5 + 1.1 * w); VU.uAmp.value = 0.35 + 0.55 * w;
-  drehpunkt.rotation.y = (-KOPFSEITE * -1 * versatz) / (bergR(54) + 2) * -1;
+  drehpunkt.rotation.y = (-KOPFSEITE * versatz) / (bergR(54) + 2);
   M.uWucht.value = w; M.uWirbel.value += dt * (0.22 + 0.75 * w);
   schild.position.y = 0.35 * Math.sin(q.zeit * 0.5) + 0.35 * w * Math.sin(q.takt * 2); schild.rotation.z = 0.007 * w * s;
   schild.userData.kopf.rotation.x = -0.02 + 0.02 * Math.sin(q.zeit * 0.37); schild.userData.kopf.rotation.y = 0.2 + 0.04 * Math.sin(q.zeit * 0.21);

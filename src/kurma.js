@@ -52,9 +52,9 @@ export function kurma() {
     teile.push(teil(lid, '#5b7550', [s * 7.75, 9.95, 8.6], [0, s * -0.38, s * 0.3], [0.95, 1.2, 2.7]));
     teile.push(teil(new THREE.SphereGeometry(1, 20, 12), '#d7bd77', [s * 8.2, 9.75, 8.9], [0, s * -0.38, s * 0.3], [0.8, 0.72, 2.0]));
     teile.push(teil(new THREE.SphereGeometry(1, 14, 10), '#241c17', [s * 8.62, 9.72, 9.3], [0, s * -0.38, s * 0.3], [0.5, 0.64, 0.7]));
-    teile.push(teil(new THREE.SphereGeometry(1, 8, 6), '#2b2a20', [s * 1.25, 7.15, 22.3], [0, s * 0.5, 0], [0.3, 0.26, 0.45]));
+    teile.push(teil(new THREE.SphereGeometry(1, 8, 6), '#2b2a20', [s * 1.25, 7.15, 22.3], [0, s * -0.5, 0], [0.3, 0.26, 0.45]));
     const maul = [], k = new THREE.CatmullRomCurve3([V(s * 10.1, 8.3, 1), V(s * 9.6, 7.4, 6), V(s * 7.7, 7.15, 12), V(s * 5.2, 6.7, 17), V(s * 2.1, 6.05, 22.8), V(0, 5.85, 24.1)]);
-    maul.push(farbe(new THREE.TubeGeometry(k, 40, 0.24, 6), '#2c2f22')); teile.push(...maul);
+    maul.push(farbe(new THREE.TubeGeometry(k, 40, 0.15, 6), '#2c2f22')); teile.push(...maul);
   }
   const hautMat = malfarbe({ frag: { main: `
     vec2 q=vec2(atan(vO.x,vO.y-5.)*4.2,vO.z*.42); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q)-.5; float d=length(f*vec2(1.,1.1));

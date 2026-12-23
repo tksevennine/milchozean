@@ -105,10 +105,10 @@ export function meer() {
 
 // Kleine Wellenkämme mit eingerollter Schaumkante, sie treiben auf den Spiralarmen nach innen
 export class Kaemme {
-  constructor(n = 84) {
-    const reihen = [], prof = [[-1.7, -0.7], [-1.0, 0.1], [-0.3, 1.0], [0.25, 1.65], [0.85, 1.85], [1.25, 1.55], [1.2, 1.12], [0.9, 1.08], [0.72, 0.75], [0.62, 0.1], [0.75, -0.7]].map(([d, y]) => [d, y * 0.8]);
+  constructor(n = 66) {
+    const reihen = [], prof = [[-1.7, -0.7], [-1.0, 0.1], [-0.3, 1.0], [0.25, 1.65], [0.85, 1.85], [1.25, 1.55], [1.2, 1.12], [0.9, 1.08], [0.72, 0.75], [0.62, 0.1], [0.75, -0.7]].map(([d, y]) => [d, y * 0.68]);
     for (let i = 0; i <= 18; i++) {
-      const t = i / 18, h = Math.sin(Math.PI * t) ** 0.7 * (0.85 + 0.22 * Math.sin(t * 17)), x = (t - 0.5) * 9, b = -((t - 0.5) ** 2) * 5;
+      const t = i / 18, h = Math.sin(Math.PI * t) ** 0.7 * (0.85 + 0.22 * Math.sin(t * 17)), x = (t - 0.5) * 11, b = -((t - 0.5) ** 2) * 6;
       reihen.push(prof.map(([d, y]) => V(x, y > 0 ? y * h : y, d * (0.45 + 0.55 * h) + b)));
     }
     const g = haut(reihen, { zu: false, f: (p) => '#fff' });
@@ -117,14 +117,14 @@ export class Kaemme {
     this.teile = Array.from({ length: n }, (_, i) => ({ arm: i % ARME, t: r(), off: (r() - 0.5) * 0.55, s: 0.75 + r() * 0.8, tempo: 0.7 + r() * 0.5 }));
     this.gruppe = new THREE.Group();
     this.netze = [malfarbe({ side: THREE.DoubleSide, frag: { main: `float k=texture2D(uPig,vec2(vO.x*.11,vO.z*.1)).g; float y=vO.y+(k-.5)*.7;
-      c=mix(vec3(.40,.565,.61),vec3(.58,.71,.72),smoothstep(.45,.5,y)); c=mix(c,vec3(.24,.39,.45),smoothstep(.1,.03,abs(fract(y*2.6)-.5))*.5*smoothstep(1.,.8,y)); c=mix(c,vec3(.93,.915,.85),smoothstep(.93,.98,y));` } }), tusche({ dicke: 0.9, ton: '#33525c' })].map((m) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; this.gruppe.add(i); return i; });
+      c=mix(vec3(.40,.565,.61),vec3(.58,.71,.72),smoothstep(.45,.5,y)); c=mix(c,vec3(.24,.39,.45),smoothstep(.1,.03,abs(fract(y*2.6)-.5))*.5*smoothstep(1.,.8,y)); c=mix(c,vec3(.93,.915,.85),smoothstep(.0,.03,.17-abs(vUv.x-.45)+(k-.5)*.22));` } }), tusche({ dicke: 0.9, ton: '#33525c' })].map((m) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; this.gruppe.add(i); return i; });
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.o = V(0, 1, 0); this.p = V(); this.s = V();
   }
   schritt(dt) {
     const w = M.uWucht.value;
     this.teile.forEach((k, i) => {
       k.t = (k.t + dt * k.tempo * (0.014 + 0.05 * w)) % 1;
-      const r = mix(156, 70, k.t), a = (Math.PI / 2 + k.arm * Math.PI * 2 - ENGE * Math.log(r) - M.uWirbel.value) / ARME + k.off * 0.5;
+      const r = mix(156, 70, k.t), a = (Math.PI / 2 + k.arm * Math.PI * 2 - ENGE * Math.log(r) - M.uWirbel.value) / ARME + k.off * 1.3;
       const x = MANDARA.x + Math.cos(a) * r, z = MANDARA.z + Math.sin(a) * r;
       const s = k.s * Math.sin(Math.PI * k.t) ** 0.5 * (0.75 + 0.75 * w) * 1.5;
       this.p.set(x, wasserY(x, z) - 0.25 * s, z);

@@ -66,7 +66,7 @@ export function himalaya() {
       float t=vG-h;
       float falte=smoothstep(.47,.5,texture2D(uPig, vec2((x+t*.55)*.0036,t*.0011)).r);
       vec3 fels=mix(uFels*.93,uFels*1.05,falte);
-      vec3 schnee=mix(vec3(.80,.85,.875),vec3(.955,.945,.905),falte);
+      vec3 schnee=mix(vec3(.765,.825,.86),vec3(.915,.92,.90),falte);
       float g=t-22.-90.*q.g*smoothstep(60.,210.,vG)-34.*p.r;
       vec3 c=mix(schnee,fels,smoothstep(-1.5,1.5,g));
       c=mix(c,uFels*.72,.55*smoothstep(2.6,1.4,t));
@@ -74,7 +74,7 @@ export function himalaya() {
       gl_FragColor=vec4(papier(c),1.); }`,
     uniforms: { ...U, uFels: { value: new THREE.Color('#8fa6b2') }, uFern: { value: 0.85 } }, side: THREE.DoubleSide,
   });
-  for (const [R, hoehe, fern, sa, fe] of [[1500, 430, 0.6, 5, '#a3b6bf'], [1250, 290, 0.85, 11, '#8fa6b2']]) {
+  for (const [R, hoehe, fern, sa, fe] of [[1500, 430, 0.6, 5, '#a3b6bf'], [1250, 290, 0.75, 11, '#8fa6b2']]) {
     const r = rng(sa), gipfel = [], pos = [], uv = [], ag = [], idx = [], n = 900;
     const a0 = -0.62 * Math.PI, a1 = 0.62 * Math.PI; // Winkel um Süden, Norden bleibt offen
     for (let i = 0; i < 26; i++) gipfel.push({ a: mix(a0, a1, (i + r() * 0.8) / 26), h: 0.55 + r() * 0.45, w: 0.17 + r() * 0.13 });
@@ -155,10 +155,10 @@ export function baeume() {
       teil(new THREE.CylinderGeometry(0.1, 0.2, 2.6, 6), '#7a5a43', [0.7, hoch * 0.74, 0.1], [0, 0, -0.65]),
       teil(new THREE.CylinderGeometry(0.1, 0.18, 2.4, 6), '#7a5a43', [-0.55, hoch * 0.8, -0.2], [0.2, 0, 0.6]),
     ]);
-    const k = krone(40 + i, 10, 4); k.scale(br, br * [0.95, 1.12, 0.85][i], br); k.translate(0, hoch + br * 0.42, 0);
+    const k = krone(40 + i, 10, 3); k.scale(br, br * [0.95, 1.12, 0.85][i], br); k.translate(0, hoch + br * 0.42, 0);
     gruppe.add(schar(stamm, rinde, sorten[i], { linie: tl }), schar(k, blatt[i], sorten[i], { linie: tl }));
   }
-  const zy = new THREE.CylinderGeometry(1, 1, 1, 14, 26), p = zy.attributes.position;
+  const zy = new THREE.CylinderGeometry(1, 1, 1, 11, 18), p = zy.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const t = p.getY(i) + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)), voll = Math.hypot(p.getX(i), p.getZ(i)) > 0.5 ? 1 : 0;
     const q = 1.15 * Math.sin(Math.PI * Math.min(1, t ** 0.62)) ** 0.75 * (1 - t * 0.25) * (1 + 0.07 * Math.sin(a * 5 + t * 9)) * voll;

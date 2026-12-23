@@ -32,7 +32,7 @@ function baue(art, i) {
   K(1, ring(0.14, 0.014), deva ? '#efe4c6' : gold, [0, 0.4, 0.05], [1.0, 0, 0], [0.95, 1.05, 1]);
   K(1, kug(8, 6), '#8f3226', [0, 0.315, 0.138 * breit], [0, 0, 0], [0.022, 0.03, 0.014]);
   // Schal über der Schulter, Enden wehen nach hinten
-  K(1, ring(0.235, 0.026), schal, [0, 0.27, 0], [0, 0.12, 0.62], [0.72, 1.1, 2.1]);
+  K(1, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 10 }, (_, k) => { const e = (k / 10) * 6.2832, c = Math.cos(e); return V(-c * 0.178 * breit, 0.265 + c * 0.17, Math.sin(e) * 0.146 * breit); }), true), 26, 0.024, 5, true), schal);
   const zipf = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.14, 0.44, -0.1), V(-0.2, 0.34, -0.26), V(-0.16, 0.12, -0.34), V(-0.24, -0.08, -0.5)]), 14, 0.035, 5);
   K(1, zipf, schal, [0, 0, 0], [0, 0, 0], [1, 1, 1]);
   // Kopf, Ursprung am Hals, Gesicht nach +z
@@ -45,9 +45,10 @@ function baue(art, i) {
   K(2, kug(10, 8), haar, [0, 0.05, -0.095], [0.2, 0, 0], deva ? [0.07, 0.085, 0.045] : [0.115, 0.12, 0.06]);
   for (const s of [-1, 1]) {
     // lange Mandelaugen wie auf den Miniaturen
-    K(2, kug(10, 6), '#efe6d0', [s * 0.05, 0.146, 0.098], [0, s * 0.62, s * 0.1], [0.034, 0.0135, 0.01]);
-    K(2, kug(8, 6), '#1e1815', [s * 0.053, 0.146, 0.1035], [0, s * 0.62, 0], [0.0125, 0.0125, 0.009]);
+    K(2, kug(10, 6), '#efe6d0', [s * 0.05, 0.146, 0.098], [0, s * 0.62, s * 0.1], [0.036, 0.0105, 0.01]);
+    K(2, kug(8, 6), '#1e1815', [s * 0.053, 0.146, 0.1035], [0, s * 0.62, 0], [0.0125, 0.0105, 0.009]);
     K(2, kug(8, 5), haar, [s * 0.05, 0.172, 0.101], [0, s * 0.62, s * (deva ? -0.12 : 0.32)], [0.038, deva ? 0.005 : 0.009, 0.01]);
+    K(2, kug(8, 5), '#1e1815', [s * 0.05, 0.1555, 0.0995], [0, s * 0.62, s * 0.06], [0.04, 0.0035, 0.01]);
     K(2, ring(0.026, 0.009), gold, [s * 0.1, 0.075, 0.0], [0, 1.4, 0]);
     if (!deva) {
       K(2, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.004 * s, 0.095, 0.122), V(0.05 * s, 0.088, 0.112), V(0.092 * s, 0.112, 0.085)]), 8, 0.012, 5), haar);
@@ -62,7 +63,7 @@ function baue(art, i) {
     K(2, kug(8, 6), '#8f3226', [0, 0.262, 0.115], [0, 0, 0], [0.013, 0.02, 0.01]);
     // blasser Nimbus in Blickrichtung des Ufers, also quer zum Gesicht
     K(2, new THREE.CylinderGeometry(0.265, 0.265, 0.008, 28), '#d9d2a0', [0, 0.2, -0.01], [0, 0, Math.PI / 2]);
-    K(2, ring(0.262, 0.009), gold, [0, 0.2, -0.01], [0, Math.PI / 2, 0], [1, 1, 1]);
+    K(2, new THREE.TorusGeometry(0.262, 0.009, 4, 28), gold, [0, 0.2, -0.01], [0, Math.PI / 2, 0], [1, 1, 1]);
   } else {
     if (i % 2 === 0) for (const s of [-1, 1]) { // geschwungene Hörner
       const k = new THREE.CatmullRomCurve3([V(s * 0.07, 0.24, 0), V(s * 0.16, 0.29, 0), V(s * 0.19, 0.38, 0.01), V(s * 0.14, 0.47, 0.03)]), g = new THREE.TubeGeometry(k, 14, 0.026, 7), p = g.attributes.position, c = V(), q = V();

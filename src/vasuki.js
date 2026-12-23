@@ -20,11 +20,11 @@ const radius = (u) => { // u: 0 Schwanzspitze, 1 Halsansatz
 
 function ende(seite) { // vom Berg zum Ufer, dann entlang der Reihe und auslaufend
   const y0 = seite > 0 ? WICKEL[0] : WICKEL[1], r = bergR(y0) + 2.1, p = [], n = 22;
-  for (let i = 1; i <= n; i++) {
-    const t = i / n, z = mix(MANDARA.z, REIHE.z0, t), x = mix(r, REIHE.x0, t ** 1.7) + 5 * Math.sin(Math.PI * t) ** 2;
+  for (let i = 1; i <= n - 3; i++) {
+    const t = i / n, z = mix(MANDARA.z, REIHE.z0, t), x = mix(r, REIHE.x0 - 3, t ** 1.7) + 5 * Math.sin(Math.PI * t) ** 2;
     const w = meerY(z), g = griff(REIHE.x0, REIHE.z0), basis = mix(w + 6.5, g, smooth(0.72, 1, t));
-    const abst = (y0 - meerY(MANDARA.z) - 6.5) * (1 - t) ** 2.5;
-    p.push(V(x, basis + abst + 3.1 * Math.sin(t * Math.PI * 2 * 2.5 + 2.2) * smooth(0.22, 0.45, t) * smooth(1, 0.8, t), z));
+    const abst = (y0 - meerY(MANDARA.z) - 6.5) * (1 - t) ** 2;
+    p.push(V(x, basis + abst + 2.1 * Math.sin(t * Math.PI * 2 * 2 + 3.4) * smooth(0.1, 0.5, t) * smooth(1, 0.8, t), z));
   }
   for (let i = 1; i <= 5; i++) { const x = mix(REIHE.x0, REIHE.x1, i / 5), z = mix(REIHE.z0, REIHE.z1, i / 5); p.push(V(x, griff(x, z), z)); }
   const aus = seite > 0 ? [[66, -201, 0.8], [73, -193, 0.5], [76, -182, 0.38], [74, -171, 0.36], [67, -164, 0.36], [60, -162, 0.36]] : [[68, -203, 1], [78, -201, 1], [88, -199, 1]];
@@ -45,7 +45,7 @@ function bahn() {
   S.laenge = k.getLength();
   S.p = k.getSpacedPoints(N - 1);
   // letzte Unruhe herausnehmen
-  for (let w = 0; w < 14; w++) { const q = S.p.map((x) => x.clone()); for (let i = 1; i < N - 1; i++) S.p[i].copy(q[i - 1]).add(q[i + 1]).multiplyScalar(0.25).addScaledVector(q[i], 0.5); }
+  for (let w = 0; w < 40; w++) { const q = S.p.map((x) => x.clone()); for (let i = 1; i < N - 1; i++) S.p[i].copy(q[i - 1]).add(q[i + 1]).multiplyScalar(0.25).addScaledVector(q[i], 0.5); }
   const d = new Float32Array(N * 4); S.p.forEach((q, i) => q.toArray(d, i * 4));
   S.tex = new THREE.DataTexture(d, N, 1, THREE.RGBAFormat, THREE.FloatType); S.tex.needsUpdate = true;
   const naechst = (x, z) => { let b = 0, m = 1e9; S.p.forEach((q, i) => { const e = (q.x - x) ** 2 + (q.z - z) ** 2; if (e < m) { m = e; b = i; } }); return (b / (N - 1)) * S.laenge; };
@@ -93,7 +93,7 @@ const FRAG = { kopf: 'uniform sampler2D uSchuppen;', main: `
     c=mix(c,vec3(.69,.53,.25),smoothstep(.028,.018,abs(bauch-grenze-.012)));` };
 
 export function koerper() {
-  const L = S.s1 - S.s0, A = 1100, R = 18, pos = [], nor = [], uv = [], lage = [], idx = [], col = [];
+  const L = S.s1 - S.s0, A = 960, R = 14, pos = [], nor = [], uv = [], lage = [], idx = [], col = [];
   for (let i = 0; i <= A; i++) {
     const u = i / A, r = radius(u), dr = (radius(Math.min(1, u + 0.002)) - radius(Math.max(0, u - 0.002))) / (0.004 * L);
     for (let j = 0; j <= R; j++) {
@@ -123,7 +123,7 @@ export function kopf() {
     n.addScaledVector(tg, -n.dot(tg)).normalize(); const w = V().crossVectors(tg, n).normalize();
     const h = smooth(0.36, 0.70, t) * (1 - smooth(0.74, 0.985, t) ** 1.25), br = mix(1.3, 7.0, h) + 0.45 * smooth(0, 0.35, t) * (1 - h), di = mix(1.24, 0.8, h) + 0.4 * smooth(0, 0.35, t) * (1 - h);
     lagen.push(Array.from({ length: C }, (_, j) => {
-      const e = Math.PI - (j / C) * Math.PI * 2, c = Math.cos(e), s = Math.sin(e); // j=C/2: vorn (Bauch)
+      const e = Math.PI + (j / C) * Math.PI * 2, c = Math.cos(e), s = Math.sin(e); // j=C/2: vorn (Bauch)
       const seit = s, vorn = -c;
       return q.clone().addScaledVector(w, seit * br).addScaledVector(n, -vorn * di * (1 - 0.55 * h * seit * seit) + h * 1.9 * seit * seit);
     }));
@@ -146,8 +146,8 @@ export function kopf() {
     c=mix(creme,ausen,smoothstep(g-.01,g+.01,bauch));
     c=mix(c,vec3(.71,.55,.26),smoothstep(.022,.014,abs(bauch-g-.01))+smoothstep(.15,.5,h)*smoothstep(.016,.009,abs(bauch-.415)));
     // Brillenzeichnung: je ein Auge aus Blau und Gold
-    float y=(vUv.x-${(S.s1 - S.s0 + L * 0.735).toFixed(2)})/2.5, x=(seit-.68)/.19; float e=length(vec2(x,y));
-    if(h>.5&&bauch<.5){ c=mix(c,vec3(.74,.58,.28),smoothstep(1.02,.98,e)); c=mix(c,vec3(.17,.22,.27),smoothstep(.84,.8,e)); c=mix(c,vec3(.36,.54,.60),smoothstep(.6,.56,e)); c=mix(c,vec3(.15,.19,.24),smoothstep(.27,.23,e)); }` } });
+    float y=(vUv.x-${(S.s1 - S.s0 + L * 0.735).toFixed(2)})/2.7, x=(seit-.68)/.13; float e=length(vec2(x,y));
+    if(h>.5&&bauch<.5){ c=mix(c,vec3(.74,.58,.28),smoothstep(1.02,.98,e)); c=mix(c,vec3(.20,.27,.25),smoothstep(.84,.8,e)); c=mix(c,vec3(.45,.61,.64),smoothstep(.62,.58,e)); }` } });
   g.add(bild(hut, hutMat, { linie: tusche({ dicke: 1.7, ton: '#20291c' }) }));
 
   // Kopf: flache Keilform, eigene Gruppe mit +z nach vorn
@@ -160,17 +160,17 @@ export function kopf() {
   const schaedel = haut(kl, { deckel: true, f: (p) => (p.y < 0.05 - Math.max(0, p.z - 3) * 0.05 ? '#dcc793' : p.y > 1.4 ? '#5d7040' : '#6f8349') });
   const t = [], sp = (f, p, r, s) => t.push(teil(new THREE.SphereGeometry(1, 16, 10), f, p, r, s));
   for (const s of [-1, 1]) {
-    sp('#4a5c34', [s * 2.05, 1.62, 2.7], [0.1, s * 0.34, s * -0.45], [0.42, 0.26, 1.75]); // Braue
-    sp('#cda24c', [s * 2.52, 1.02, 2.95], [0.08, s * 0.34, s * -0.3], [0.2, 0.25, 0.95]);
-    sp('#1d1712', [s * 2.66, 1.02, 3.1], [0.08, s * 0.34, s * -0.3], [0.12, 0.25, 0.2]);
-    sp('#2b2a1c', [s * 0.62, 0.42, 6.75], [0, s * 0.6, 0], [0.12, 0.1, 0.2]);
-    t.push(farbe(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * 2.95, 0.35, 0.2), V(s * 2.88, -0.02, 2), V(s * 2.3, -0.12, 4), V(s * 1.65, -0.18, 5.8), V(s * 0.95, -0.22, 7.05), V(0, -0.22, 7.6)]), 30, 0.085, 5), '#2c2a1a'));
+    sp('#4a5c34', [s * 2.12, 1.5, 2.5], [0.12, s * -0.24, s * 0.5], [0.42, 0.26, 1.75]); // Braue
+    sp('#cda24c', [s * 2.5, 1.18, 2.75], [0.08, s * -0.25, s * 0.42], [0.2, 0.25, 0.95]);
+    sp('#1d1712', [s * 2.61, 1.2, 2.95], [0.08, s * -0.25, s * 0.42], [0.12, 0.25, 0.2]);
+    sp('#2b2a1c', [s * 0.62, 0.42, 6.75], [0, s * -0.6, 0], [0.12, 0.1, 0.2]);
+    t.push(farbe(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * 2.95, 0.35, 0.2), V(s * 2.88, -0.02, 2), V(s * 2.3, -0.12, 4), V(s * 1.65, -0.18, 5.8), V(s * 0.95, -0.22, 7.05), V(0, -0.22, 7.6)]), 30, 0.055, 5), '#2c2a1a'));
     t.push(farbe(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, -0.25, 7.4), V(s * 0.05, -0.35, 8.7), V(s * 0.12, -0.75, 9.7), V(s * 0.62, -0.9, 10.7)]), 14, 0.05, 5), '#9c3b2e'));
   }
   // schmales Diadem mit Edelstein
   t.push(teil(new THREE.TorusGeometry(1.95, 0.2, 6, 28, Math.PI), '#bd9040', [0, 0.95, -0.5], [-0.25, 0, 0], [1.28, 0.78, 1]));
-  for (const [x, h] of [[0, 2.0], [-0.75, 1.5], [0.75, 1.5], [-1.4, 1.15], [1.4, 1.15], [-1.95, 0.85], [1.95, 0.85]]) t.push(teil(dreh([[0.42, 0], [0.5, 0.25], [0.3, 0.55], [0.12, 0.85], [0, 1]], 8), '#c29645', [x, 2.35 - x * x * 0.16, -0.7], [-0.25, 0, -x * 0.22], [1, h, 0.7]));
-  sp('#8f3226', [0, 2.75, -0.15], [0, 0, 0], [0.34, 0.45, 0.25]);
+  for (const [x, h] of [[0, 2.0], [-0.75, 1.5], [0.75, 1.5], [-1.4, 1.15], [1.4, 1.15], [-1.95, 0.85], [1.95, 0.85]]) t.push(teil(dreh([[0.42, 0], [0.5, 0.25], [0.3, 0.55], [0.12, 0.85], [0, 1]], 8), '#c29645', [x, 2.35 - x * x * 0.16, -0.7], [-0.25, 0, -x * 0.22], [0.85, h * 0.72, 0.6]));
+  sp('#8f3226', [0, 2.75, -0.15], [0, 0, 0], [0.26, 0.36, 0.2]);
   const sk = malfarbe({ frag: { main: `vec2 q=vec2(vO.x*1.5,vO.z*1.05); q.x+=.5*mod(floor(q.y),2.); float d=length(fract(q)-.5); c*=1.-.28*smoothstep(.40,.5,d)*smoothstep(.75,1.2,vO.y);` } });
   k.add(bild(kontur(schaedel), sk, { linie: tusche({ dicke: 1.6, ton: '#20291c' }) }), bild(verbinde(t), malfarbe(), { linie: tusche({ dicke: 0.8, ton: '#20291c' }) }));
   k.scale.setScalar(1.45); k.position.copy(mitte.getPointAt(1)).addScaledVector(F, 0.6);
