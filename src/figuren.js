@@ -122,17 +122,18 @@ export class Figuren {
   }
   kreise() { return this.alle.map((f) => { const p = punkt(f.s); return { x: p.x, z: p.z, r: 2.4 }; }); }
   // zug: -1 Devas ziehen .. 1 Asuras ziehen
-  schritt(dt, zeit, versatz, zug, wucht, sofort) {
+  schritt(dt, zeit, versatz, zug, wucht, sofort, rueck = 0, ruhe = 0) {
     for (const f of this.alle) {
       const S = f.gr, deva = f.art === 'deva', p = punkt(f.s + versatz), q = punkt(f.s + versatz + 0.5);
       // vorn = Richtung Berg
       const vorn = q.sub(p).setY(0).normalize().multiplyScalar(deva ? 1 : -1), quer = V().crossVectors(hoch, vorn);
       const meins = deva ? -zug : zug, kraft = smooth(-0.35 + f.verz, 0.75 + f.verz * 0.5, meins) * wucht;
-      const zl = mix(0.13, 0.52, kraft) - 0.16 * smooth(0.1, 0.9, -meins) * wucht + 0.03 * Math.sin(zeit * 1.3 + f.ph);
+      const zl = mix(0.13, 0.52, kraft) - 0.13 * ruhe - 0.16 * smooth(0.1, 0.9, -meins) * wucht + 0.03 * Math.sin(zeit * 1.3 + f.ph) + 0.2 * rueck;
       f.neig += (zl - f.neig) * (sofort ? 1 : 1 - Math.exp(-dt * 5));
       const ne = f.neig;
       const rad = deva ? 0.85 : 1.3; // Körperradius Vasukis in der Reihe
       const stand = p.clone().addScaledVector(quer, f.seite * (rad + 0.2 * S)).addScaledVector(vorn, -0.12 * S);
+      if (rueck) stand.addScaledVector(vorn, -0.62 * S * rueck).addScaledVector(quer, f.seite * 0.4 * S * rueck); // vor dem Gift zurückweichen
       const erde = Math.max(gelaende(stand.x, stand.z), 0.35);
       const becken = stand.clone().addScaledVector(vorn, -ne * 0.62 * S); becken.y = erde + S * (0.9 - 0.2 * Math.max(0, ne) + 0.008 * Math.sin(zeit * 2.2 + f.ph));
       const up = hoch.clone().multiplyScalar(Math.cos(ne)).addScaledVector(vorn, -Math.sin(ne));
@@ -149,15 +150,16 @@ export class Figuren {
         // Hände greifen oben und an der zugewandten Seite in den Körper
         const vor = (s * f.seite < 0 ? 0.36 : 0.08);
         const h = punkt(f.s + versatz + (deva ? 1 : -1) * vor * S).addScaledVector(zumSeil, -rad * 0.62); h.y += rad * 0.78;
+        if (rueck) h.lerp(hals.clone().addScaledVector(vorn, 0.36 * S).addScaledVector(tx, s * 0.15 * S).addScaledVector(hoch, (0.02 + 0.02 * Math.sin(zeit * 1.7 + f.ph + s)) * S), smooth(0, 1, rueck));
         const e = V(), l = LEN.arm * S, ziel = h.clone(); gelenk(sch, ziel, l * 1.06, hoch.clone().multiplyScalar(-1).addScaledVector(zumSeil, -0.7), e);
         glied(f.G[o], sch, e, vorn, S); glied(f.G[u], e, ziel, vorn, S);
       });
       // Füße bleiben stehen, bis der Schritt fällig ist
       [[1, 7, 8], [-1, 9, 10]].forEach(([s, o, u], k) => {
         const hf = becken.clone().addScaledVector(quer, s * 0.095 * S); hf.y -= 0.06 * S;
-        const soll = stand.clone().addScaledVector(quer, s * 0.13 * S).addScaledVector(vorn, (s > 0 ? 0.27 : -0.3) * S * (1 + 0.25 * kraft) - ne * 0.1 * S);
+        const soll = stand.clone().addScaledVector(quer, s * 0.13 * S).addScaledVector(vorn, (s > 0 ? 0.27 : -0.3) * S * (1 + 0.25 * kraft - 0.6 * ruhe) - ne * 0.1 * S);
         let t = f.fuss[k]; if (!t || sofort) t = f.fuss[k] = { p: soll.clone(), von: soll.clone(), t: 1 };
-        if (t.t >= 1 && t.p.distanceTo(soll) > 0.24 * S && f.fuss[1 - k]?.t !== undefined && f.fuss[1 - k].t >= 1) { t.von.copy(t.p); t.t = 0; }
+        if (t.t >= 1 && t.p.distanceTo(soll) > (0.24 - 0.17 * ruhe) * S && f.fuss[1 - k]?.t !== undefined && f.fuss[1 - k].t >= 1) { t.von.copy(t.p); t.t = 0; }
         let heb = 0; if (t.t < 1) { t.t = Math.min(1, t.t + dt * 3.2); t.p.lerpVectors(t.von, soll, smooth(0, 1, t.t)); heb = Math.sin(Math.PI * t.t) * 0.09 * S; }
         const ft = t.p.clone(); ft.y = Math.max(gelaende(ft.x, ft.z), 0.1) + 0.05 * S + heb;
         const kn = V(), l = LEN.bein * S; gelenk(hf, ft, l, vorn.clone().addScaledVector(quer, s * 0.35), kn);

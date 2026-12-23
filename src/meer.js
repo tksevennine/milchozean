@@ -97,7 +97,7 @@ export function meer() {
         c=mix(c,milch,smoothstep(.24,.14,s+.08*sin(uZeit*.5)));
       }
       vec3 E=normalize(cameraPosition-vW); c*=1.-.06*smoothstep(.9,1.,1.-E.y);
-      gl_FragColor=vec4(dunst(papier(c),d),1.); }`,
+      gl_FragColor=vec4(mix(dunst(papier(c),d)*uStimmung,stimme(dunst(papier(c),d)),.55),1.); }`,
   });
   const o = new THREE.Mesh(g, mat); o.frustumCulled = false;
   return o;
@@ -123,7 +123,7 @@ export class Kaemme {
   schritt(dt) {
     const w = M.uWucht.value;
     this.teile.forEach((k, i) => {
-      k.t = (k.t + dt * k.tempo * (0.014 + 0.05 * w)) % 1;
+      k.t = (k.t + dt * k.tempo * Math.max(0.004, 0.014 + 0.05 * w)) % 1;
       const r = mix(156, 70, k.t), a = (Math.PI / 2 + k.arm * Math.PI * 2 - ENGE * Math.log(r) - M.uWirbel.value) / ARME + k.off * 1.3;
       const x = MANDARA.x + Math.cos(a) * r, z = MANDARA.z + Math.sin(a) * r;
       const s = k.s * Math.sin(Math.PI * k.t) ** 0.5 * (0.75 + 0.75 * w) * 1.5;

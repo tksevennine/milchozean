@@ -8,6 +8,7 @@ import { mandara, bergR } from './mandara.js';
 import { kurma, KOPF } from './kurma.js';
 import { koerper, kopf, VU, BAHN, punkt } from './vasuki.js';
 import { Zuengeln } from './schlangenkopf.js';
+import { Schaetze } from './schaetze.js';
 import { Figuren } from './figuren.js';
 import { Steuerung } from './steuerung.js';
 import { MANDARA, START, KOPFSEITE, clamp, smooth } from './world.js';
@@ -24,6 +25,7 @@ const wald = baeume(), berg = mandara(), schild = kurma(), drehpunkt = new THREE
 drehpunkt.position.set(MANDARA.x, 0, MANDARA.z); drehpunkt.add(berg);
 const wasser = meer(), kaemme = new Kaemme(), schlange = kopf(), figuren = new Figuren(), zuengeln = new Zuengeln();
 szene.add(boden3d(), himalaya(), wald.gruppe, bueschel(), terrasse(), wasser, kaemme.gruppe, drehpunkt, schild, koerper(), schlange, figuren.gruppe, himmel());
+const schaetze = new Schaetze(kamera); szene.add(schaetze.gruppe);
 wasser.material.uniforms.uKopf.value.set(KOPF.x, KOPF.z);
 
 const st = new Steuerung(kamera, flaeche, [...wald.kreise, ...SAEULEN, ...figuren.kreise()]);
@@ -48,24 +50,29 @@ function welt(dt, sofort) {
   q.zeit += dt; U.uZeit.value = q.zeit;
   // Nähe: Terrasse und Landzungen. Hysterese, damit es am Rand nicht flackert
   const nah = Math.min(Math.hypot(st.pos.x, st.pos.z + 95), Math.hypot(Math.abs(st.pos.x) - 60, st.pos.z + 185) - 25);
-  q.an = q.an ? nah < 75 : nah < 42;
+  const terr = Math.abs(st.pos.x) < 5 && st.pos.z < -82 && st.pos.z > -114;
+  schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht);
+  const { wild, rueck, ende } = schaetze;
+  q.an = schaetze.laeuft || (q.an ? nah < 75 : nah < 42);
   const ziel = q.an ? 1 : 0; q.wucht += clamp(ziel - q.wucht, -dt / 6, dt / 4.5);
-  const w = smooth(0, 1, q.wucht);
-  if (q.wucht > 0) q.takt += dt * (Math.PI * 2 / TAKT) * (0.35 + 0.65 * w); else q.takt = 0;
+  const grund = smooth(0, 1, q.wucht), w = grund * (1 - rueck) * (1 - ende);
+  // Meer: beim Aufschäumen wilder, nach dem Amrita ruhiger als zu Beginn
+  const see = grund * (1 - ende) + 0.45 * wild - 0.6 * ende;
+  if (q.wucht > 0) q.takt += dt * (Math.PI * 2 / TAKT) * (0.35 + 0.65 * grund) * (1 - rueck) * (1 - ende); else q.takt = 0;
   // Ziehen: kräftig anfangen, kurz halten, dann wechselt die Seite
   const s = Math.sin(q.takt), form = Math.sin((Math.PI / 2) * s) * 0.65 + s * 0.35;
   const versatz = -form * WEG * w; // positiv: Richtung Kopf, die Asuras ziehen. Die Devas beginnen
   q.zug = -Math.cos(q.takt) * w;
   VU.uVersatz.value = versatz; VU.uSchlaengel.value += dt * (0.5 + 1.1 * w); VU.uAmp.value = 0.35 + 0.55 * w;
   drehpunkt.rotation.y = (-KOPFSEITE * versatz) / (bergR(54) + 2);
-  M.uWucht.value = w; M.uWirbel.value += dt * (0.22 + 0.75 * w);
+  M.uWucht.value = see; M.uWirbel.value += dt * Math.max(0.05, 0.22 + 0.75 * see);
   schild.position.y = 0.35 * Math.sin(q.zeit * 0.5) + 0.35 * w * Math.sin(q.takt * 2); schild.rotation.z = 0.007 * w * s;
   schild.userData.kopf.rotation.x = -0.02 + 0.02 * Math.sin(q.zeit * 0.37); schild.userData.kopf.rotation.y = 0.2 + 0.04 * Math.sin(q.zeit * 0.21);
   punkt(BAHN.s1 + versatz, schlange.position);
   const k = schlange.userData.kopf; k.rotation.y = schlange.userData.gier + 0.12 * Math.sin(q.zeit * 0.4); k.rotation.x = 0.2 + 0.05 * Math.sin(q.zeit * 0.63);
   zuengeln.schritt(dt, w, k.userData.kiefer);
   kaemme.schritt(dt);
-  figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort);
+  figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort, rueck, ende);
 }
 
 let vorher = 0, laeuft = false; const messung = [];
@@ -83,13 +90,15 @@ function bildlauf(t) {
 }
 
 async function vorbereiten() {
+  await schaetze.laden();
   welt(0, true);
-  await renderer.compileAsync(szene, kamera);
-  // Einmal alles ungeklippt zeichnen: lädt Geometrien und Texturen vorab in die Grafikkarte
+  // Einmal alles ungeklippt und mit den noch verborgenen Schätzen zeichnen: lädt Geometrien und Texturen vorab in die Grafikkarte
   const ziel = new THREE.WebGLRenderTarget(64, 64), merk = [];
   szene.traverse((o) => { if (o.isMesh) { merk.push([o, o.frustumCulled]); o.frustumCulled = false; } });
+  schaetze.gruppe.traverse((o) => { if (!o.visible) { merk.push([o, o.frustumCulled, 1]); o.visible = true; } });
+  await renderer.compileAsync(szene, kamera);
   renderer.setRenderTarget(ziel); renderer.render(szene, kamera); renderer.setRenderTarget(null); ziel.dispose();
-  for (const [o, f] of merk) o.frustumCulled = f;
+  for (const [o, f, aus] of merk) { o.frustumCulled = f; if (aus) o.visible = false; }
   renderer.render(szene, kamera);
 }
 vorbereiten().then(() => {
@@ -100,6 +109,11 @@ vorbereiten().then(() => {
     laeuft = true; vorher = performance.now(); requestAnimationFrame(bildlauf);
   };
   knopf.addEventListener('click', los);
+  addEventListener('keydown', (e) => {
+    if (!st.aktiv || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'KeyR') schaetze.vonVorn();
+    const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (n) schaetze.springe(+n[1] - 1);
+  });
   // Haken für die Screenshot-Prüfung
-  window.__welt = { THREE, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
+  window.__welt = { THREE, schaetze, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
 });

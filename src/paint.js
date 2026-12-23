@@ -12,11 +12,14 @@ export const U = {
   uPig: { value: null },
   uAufl: { value: new THREE.Vector2(1280, 720) },
   uStrich: { value: 1.5 },
+  uStimmung: { value: new THREE.Vector3(1, 1, 1) }, // Lichtstimmung der Schätze: dunkel beim Gift, golden bei Lakshmi
 };
 export const initPaint = () => { U.uPig.value = pigment(); };
 
 export const GLSL = /* glsl */ `
-uniform vec3 uSonne, uDunst; uniform sampler2D uPig; uniform float uZeit; uniform vec2 uAufl;
+uniform vec3 uSonne, uDunst; uniform sampler2D uPig; uniform float uZeit; uniform vec2 uAufl; uniform vec3 uStimmung;
+// Himmel und Wasser: warmes Licht legt Gold darüber, sonst würde Blau zu Grün
+vec3 stimme(vec3 c){ float w=clamp((uStimmung.r-uStimmung.b)*1.9,0.,.62), l=dot(c,vec3(.3,.59,.11)); return mix(c*mix(uStimmung,vec3(uStimmung.g),step(.001,w)*.7),vec3(1.14,1.0,.72)*(l*.95+.08),w); }
 vec3 dunst(vec3 c, float d){ return mix(c, uDunst, (1.-exp(-pow(d/1150.,1.25)))*.95); }
 vec3 papier(vec3 c){ float k=texture2D(uPig, gl_FragCoord.xy/uAufl.y*6.).b; return c*(.968+.064*k); }
 float randK=.3;
@@ -66,7 +69,7 @@ export function malfarbe({ vert = {}, frag = {}, uniforms = {}, side = THREE.Fro
     void main(){ vec3 c=vC; vec3 N=normalize(vN);
       ${side === THREE.DoubleSide ? 'if(!gl_FrontFacing) N=-N;' : ''}
       ${frag.main || ''}
-      gl_FragColor=vec4(malen(c,N,vW),1.); }`,
+      gl_FragColor=vec4(malen(c,N,vW)*uStimmung,1.); }`,
     uniforms: { ...U, ...uniforms }, side, vertexColors: farben,
   });
 }
@@ -75,7 +78,7 @@ export function tusche({ vert = {}, uniforms = {}, dicke = 1, ton = '#38271f' } 
   return new THREE.ShaderMaterial({
     vertexShader: VERT(vert, true),
     fragmentShader: `varying vec3 vW; uniform vec3 uTon;\n${GLSL}
-    void main(){ gl_FragColor=vec4(dunst(uTon,length(cameraPosition-vW)*1.3),1.); }`,
+    void main(){ gl_FragColor=vec4(dunst(uTon,length(cameraPosition-vW)*1.3)*uStimmung,1.); }`,
     uniforms: { ...U, ...uniforms, uDicke: { value: dicke }, uTon: { value: new THREE.Color(ton) } },
     side: THREE.BackSide,
   });

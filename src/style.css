@@ -21,3 +21,11 @@ button:disabled { background: #a78d74; cursor: wait; }
   border: 2px solid #ecdfbfb0; background: #3b2a2022; display: none; pointer-events: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #ecdfbfc0; }
 #flug { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); background: #ecdfbfd0; padding: 5px 14px; font-size: 14px; }
+/* Texttafel wie eine Manuskriptseite: Papier, doppelte rote Linien links und rechts */
+#tafel { position: fixed; left: 50%; bottom: 46px; width: min(560px, calc(100vw - 72px)); transform: translate(-50%, 14px); opacity: 0; transition: opacity .9s, transform .9s;
+  pointer-events: none; padding: 15px 44px 17px; text-align: center; color: #3b2a20; background: #ecdfbf; border: 1px solid #6d3b2b; outline: 1px solid #b08a3e; outline-offset: 4px;
+  background-image: linear-gradient(90deg, transparent 18px, #a8453388 18px 19.5px, transparent 19.5px 23px, #a8453388 23px 24.5px, transparent 24.5px calc(100% - 24.5px), #a8453388 calc(100% - 24.5px) calc(100% - 23px), transparent calc(100% - 23px) calc(100% - 19.5px), #a8453388 calc(100% - 19.5px) calc(100% - 18px), transparent calc(100% - 18px)); }
+#tafel.da { opacity: 1; transform: translate(-50%, 0); }
+#tafel h2 { font-weight: 500; font-size: 23px; line-height: 1.2; color: #7a2f22; margin-bottom: 5px; text-wrap: balance; }
+#tafel p { font-size: 16.5px; line-height: 1.42; text-wrap: pretty; }
+@media (max-width: 560px) { #tafel { bottom: 34px; padding: 12px 34px 14px; } #tafel h2 { font-size: 19px; } #tafel p { font-size: 15px; } }

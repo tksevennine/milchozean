@@ -14,7 +14,7 @@ export function himmel() {
       vec3 c=mix(uDunst, vec3(.655,.745,.765), smoothstep(-.01,.16,h+n*.035));
       c=mix(c, vec3(.545,.665,.72), smoothstep(.1,.62,h+n*.05));
       c=mix(c, vec3(.89,.85,.74), .45*smoothstep(.075,.0,h));
-      gl_FragColor=vec4(papier(c),1.); }`,
+      gl_FragColor=vec4(stimme(papier(c)),1.); }`,
     uniforms: U, side: THREE.BackSide, depthWrite: false,
   });
   const k = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), m);
@@ -71,7 +71,7 @@ export function himalaya() {
       vec3 c=mix(schnee,fels,smoothstep(-1.5,1.5,g));
       c=mix(c,uFels*.72,.55*smoothstep(2.6,1.4,t));
       c=mix(uDunst,c,smoothstep(20.,190.,h)*uFern);
-      gl_FragColor=vec4(papier(c),1.); }`,
+      gl_FragColor=vec4(stimme(papier(c)),1.); }`,
     uniforms: { ...U, uFels: { value: new THREE.Color('#8fa6b2') }, uFern: { value: 0.85 } }, side: THREE.DoubleSide,
   });
   for (const [R, hoehe, fern, sa, fe] of [[1500, 430, 0.6, 5, '#a3b6bf'], [1250, 290, 0.75, 11, '#8fa6b2']]) {
