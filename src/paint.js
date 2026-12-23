@@ -19,7 +19,8 @@ export const initPaint = () => { U.uPig.value = pigment(); };
 export const GLSL = /* glsl */ `
 uniform vec3 uSonne, uDunst; uniform sampler2D uPig; uniform float uZeit; uniform vec2 uAufl; uniform vec3 uStimmung;
 // Himmel und Wasser: warmes Licht legt Gold darüber, sonst würde Blau zu Grün
-vec3 stimme(vec3 c){ float w=clamp((uStimmung.r-uStimmung.b)*1.9,0.,.62), l=dot(c,vec3(.3,.59,.11)); return mix(c*mix(uStimmung,vec3(uStimmung.g),step(.001,w)*.7),vec3(1.14,1.0,.72)*(l*.95+.08),w); }
+vec3 stimme(vec3 c){ float w=clamp((uStimmung.r-uStimmung.b)*1.9,0.,.8), l=dot(c,vec3(.3,.59,.11)); float rot=clamp((uStimmung.r/uStimmung.g-1.14)*4.,0.,1.);
+  return mix(c*mix(uStimmung,vec3(uStimmung.g),step(.001,w)*.7),mix(vec3(1.14,1.0,.72),vec3(1.12,.74,.62),rot)*(l*.95+.08),w); }
 vec3 dunst(vec3 c, float d){ return mix(c, uDunst, (1.-exp(-pow(d/1150.,1.25)))*.95); }
 vec3 papier(vec3 c){ float k=texture2D(uPig, gl_FragCoord.xy/uAufl.y*6.).b; return c*(.968+.064*k); }
 float randK=.3;

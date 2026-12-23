@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 // Bilder der Schätze: Liegt schaetze/<name>.png vor, gilt dieses, sonst die vorläufige Zeichnung.
 // Nur die wirklich gebrauchten Bilder kommen in die fertige Seite.
 function schatzbilder() {
-  const id = '\0schatzbilder', namen = ['shiva', 'airavata', 'lakshmi', 'dhanvantari'];
+  const id = '\0schatzbilder', namen = ['shiva', 'airavata', 'lakshmi', 'dhanvantari', 'mohini'];
   let wurzel;
   return {
     name: 'schatzbilder',
@@ -15,7 +15,8 @@ function schatzbilder() {
       const zeilen = [], felder = [];
       namen.forEach((n, i) => {
         const eigen = existsSync(`${wurzel}/schaetze/${n}.png`), arm = n === 'shiva' && !eigen;
-        zeilen.push(`import b${i} from '/schaetze/${eigen ? '' : 'vorlaeufig/'}${n}.png?url';`);
+        const ersatz = existsSync(`${wurzel}/schaetze/vorlaeufig/${n}.png`) ? n : 'lakshmi'; // für Mohini gibt es keine eigene Zeichnung
+        zeilen.push(`import b${i} from '/schaetze/${eigen ? '' : 'vorlaeufig/'}${eigen ? n : ersatz}.png?url';`);
         if (arm) zeilen.push(`import arm from '/schaetze/vorlaeufig/shiva-arm.png?url';`);
         felder.push(`'${n}': { url: b${i}, eigen: ${eigen}${arm ? ', arm' : ''} }`);
       });

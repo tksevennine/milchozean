@@ -4,18 +4,18 @@ import { MANDARA, KIPP, gelaende, meerY, rng, smooth, mix } from './world.js';
 import { malfarbe, tusche, GLSL, U } from './paint.js';
 import { V, farbe, kontur, haut } from './geo.js';
 
-export const M = { uWirbel: { value: 0 }, uWucht: { value: 0 } };
+export const M = { uWirbel: { value: 0 }, uWucht: { value: 0 }, uGlatt: { value: 0 } }; // uGlatt: der Strudel löst sich auf
 const ARME = 5, ENGE = 7.5;
 
 // Oberfläche im Strudel, identisch in GLSL und JS
 const HOEHE = /* glsl */ `
 float meerY(float z){ float t=-z-${KIPP.ab}.; float s=.5*(t+sqrt(t*t+${KIPP.weich ** 2}.)); return ${KIPP.hoch}.*(1.-exp(-${KIPP.steil}*s/${KIPP.hoch}.)); }
-float strudelY(float r, float a){ float v=smoothstep(170.,70.,r);
+float strudelY(float r, float a){ float v=smoothstep(170.,70.,r)*(1.-uGlatt);
   float arm=sin(${ARME}.*a+${ENGE}*log(r)+uWirbel);
   return -v*(3.+3.*uWucht)+v*arm*abs(arm)*(1.5+2.2*uWucht); }`;
 export function wasserY(x, z) {
   const dx = x - MANDARA.x, dz = z - MANDARA.z, r = Math.hypot(dx, dz) + 1e-3, a = Math.atan2(dz, dx);
-  const v = 1 - smooth(70, 170, r), arm = Math.sin(ARME * a + ENGE * Math.log(r) + M.uWirbel.value), w = M.uWucht.value;
+  const v = (1 - smooth(70, 170, r)) * (1 - M.uGlatt.value), arm = Math.sin(ARME * a + ENGE * Math.log(r) + M.uWirbel.value), w = M.uWucht.value;
   return meerY(z) - v * (3 + 3 * w) + v * arm * Math.abs(arm) * (1.5 + 2.2 * w);
 }
 
@@ -38,11 +38,11 @@ export function meer() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...U, ...M, uTiefe: { value: tiefenkarte() }, uKopf: { value: new THREE.Vector2(0, -290) } },
-    vertexShader: `varying vec3 vW; uniform float uZeit,uWirbel,uWucht; ${HOEHE}
+    vertexShader: `varying vec3 vW; uniform float uZeit,uWirbel,uWucht,uGlatt; ${HOEHE}
     void main(){ vec3 p=position; vec2 q=p.xz-vec2(${MANDARA.x}.,${MANDARA.z}.); float r=length(q);
       p.y=meerY(p.z)+strudelY(r,atan(q.y,q.x))+.16*sin(p.z*.16+uZeit*.7+p.x*.05);
       vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-    fragmentShader: `varying vec3 vW; ${GLSL} uniform float uWirbel,uWucht; uniform sampler2D uTiefe; uniform vec2 uKopf;
+    fragmentShader: `varying vec3 vW; ${GLSL} uniform float uWirbel,uWucht,uGlatt; uniform sampler2D uTiefe; uniform vec2 uKopf;
     // geschwungene Wellenzeilen; Maßstab wächst mit der Entfernung, damit der Strich gleich fein bleibt
     vec2 zeilen(vec2 w, float s){ vec2 q=w/s; vec4 n=texture2D(uPig,q*.031+vec2(uZeit*.0022,0.)); vec4 m=texture2D(uPig,q*.017+vec2(-uZeit*.0016,.4));
       float ph=q.y*1.9+sin(q.x*.42+n.r*9.+uZeit*.10)*1.25+m.r*13.-uZeit*.22;
@@ -58,8 +58,8 @@ export function meer() {
       vec3 c=mix(tief,blau,smoothstep(.44,.47,g0.r)*.55+smoothstep(.55,.58,g0.r)*.35);
       float lod=log2(max(d,30.)/48.), l0=floor(lod); float fl=smoothstep(.25,.75,lod-l0);
       vec2 z=mix(zeilen(vW.xz,exp2(l0)),zeilen(vW.xz,exp2(l0+1.)),fl);
-      float v=smoothstep(178.,118.,r+(g0.g-.5)*50.);
-      z*=1.-v;
+      float v=smoothstep(178.,118.,r+(g0.g-.5)*50.)*(1.-smoothstep(0.,1.,uGlatt*1.6-(g0.r-.25)*1.2));
+      z*=(1.-v)*(1.-.55*uGlatt);
       // Strudel in logarithmischen Spiralkoordinaten
       if(r<200.){
         vec2 dx=dFdx(q), dy=dFdy(q); float r2=r*r; const float K=6.2831853;
@@ -79,7 +79,7 @@ export function meer() {
         c=mix(c,tinte,v*fein*smoothstep(.86,.96,k2)*mix(.75,.38,schaum));
         // Schaumsaum um Kurma und Kopf
         float e=length(q/vec2(54.,58.)), h=length((vW.xz-uKopf)/vec2(15.,20.));
-        float fuss=1.26+.34*(m.g-.5)*2.+.22*(n.r-.5)*2.+.12*uWucht;
+        float fuss=1.26-.2*uGlatt+.34*(m.g-.5)*2.+.22*(n.r-.5)*2.+.12*uWucht;
         float rand=min(e/fuss, h/(1.05+.7*(m.g-.5)));
         float sa=smoothstep(1.02,.97,rand);
         float innen=smoothstep(.55,.62,m.g*.6+n.g*.4+.12*sin(ph*3.));
@@ -126,7 +126,7 @@ export class Kaemme {
       k.t = (k.t + dt * k.tempo * Math.max(0.004, 0.014 + 0.05 * w)) % 1;
       const r = mix(156, 70, k.t), a = (Math.PI / 2 + k.arm * Math.PI * 2 - ENGE * Math.log(r) - M.uWirbel.value) / ARME + k.off * 1.3;
       const x = MANDARA.x + Math.cos(a) * r, z = MANDARA.z + Math.sin(a) * r;
-      const s = k.s * Math.sin(Math.PI * k.t) ** 0.5 * (0.75 + 0.75 * w) * 1.5;
+      const s = k.s * Math.sin(Math.PI * k.t) ** 0.5 * (0.75 + 0.75 * w) * 1.5 * (1 - M.uGlatt.value);
       this.p.set(x, wasserY(x, z) - 0.25 * s, z);
       // Kamm liegt quer zur Fließrichtung des Arms und bricht nach innen
       this.q.setFromAxisAngle(this.o, -a - Math.PI / 2 + 0.35);

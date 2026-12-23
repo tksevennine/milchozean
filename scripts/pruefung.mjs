@@ -32,15 +32,22 @@ r = await lauf(0, -112, 180, 8); ok('Treppe wieder hinauf', r.z > -100, `z ${r.z
 // Quirlen startet und endet
 const q = await p.evaluate(() => { const w = window.__welt, o = []; w.st.aktiv = false; /* ohne Schätze */ w.st.setze(46, 128); for (let i = 0; i < 200; i++) w.welt(0.05); o.push(w.q.wucht); w.st.setze(0, -92); const v = []; for (let i = 0; i < 500; i++) { w.welt(0.05); v.push(w.VU.uVersatz.value); } o.push(w.q.wucht, Math.min(...v), Math.max(...v)); w.st.setze(46, 128); for (let i = 0; i < 200; i++) w.welt(0.05); o.push(w.q.wucht); w.st.aktiv = true; return o; });
 ok('Quirlen ruht im Tal', q[0] === 0); ok('Quirlen läuft an der Terrasse, beide Seiten ziehen', q[1] === 1 && q[2] < -6 && q[3] > 6, q.slice(2, 4).map((v) => v.toFixed(1)).join(' bis ')); ok('Quirlen klingt wieder ab', q[4] === 0);
-// Die vier Schätze: Start auf der Terrasse, Reihenfolge, Ende, R und 1 bis 4
+// Die Schätze und Finale: Start auf der Terrasse, Reihenfolge, Ende, R und 1 bis 5
 const sz = await p.evaluate(() => { const w = window.__welt, s = w.schaetze, r = {}, vor = (sek) => { for (let i = 0; i < sek * 10; i++) w.welt(0.1); }, da = () => s.gestalten.map((g) => +g.o.visible).join('');
   vor(20); r.tal = s.lauf; w.st.setze(0, -93); vor(1); r.start = s.lauf; const folge = [], dauer = []; let m = -1, t = 0, platz = [0, 0, 0, 0], frei = [];
-  for (let i = 0; i < 1800 && !s.vorbei; i++) { w.welt(0.1); t += 0.1; if (s.moment !== m) { m = s.moment; folge.push(m); dauer.push(t); } }
-  r.folge = folge.join(''); r.dauer = dauer.map((v) => Math.round(v)).join(', '); vor(12); r.ende = s.vorbei && da() === '1111' && s.ende === 1; const v = w.VU.uVersatz.value; vor(12); r.still = Math.abs(w.VU.uVersatz.value - v) < 0.01 && w.M.uWucht.value < -0.5; vor(30); r.bleibt = !s.lauf; return r; });
-ok('Schätze warten im Tal und starten auf der Terrasse', !sz.tal && sz.start); ok('vier Momente der Reihe nach', sz.folge === '0123', `Beginn bei ${sz.dauer} s`); ok('danach stehen alle am Platz', sz.ende); ok('Ziehen hört auf, Meer ruhig, kein Neustart von selbst', sz.still && sz.bleibt);
+  for (let i = 0; i < 2600 && !s.vorbei; i++) { w.welt(0.1); t += 0.1; if (s.moment !== m) { m = s.moment; folge.push(m); dauer.push(t); } }
+  r.folge = folge.join(''); r.dauer = dauer.map((v) => Math.round(v)).join(', '); vor(12); r.ende = s.vorbei && da() === '1110' && !s.mohini.o.visible && s.ende === 1; const v = w.VU.uVersatz.value; vor(12); r.still = Math.abs(w.VU.uVersatz.value - v) < 0.01 && w.M.uWucht.value < -0.5; vor(30); r.bleibt = !s.lauf; return r; });
+ok('Schätze warten im Tal und starten auf der Terrasse', !sz.tal && sz.start); ok('vier Momente und Finale der Reihe nach', sz.folge === '01234', `Beginn bei ${sz.dauer} s`); ok('danach stehen Shiva, Airavata und Lakshmi am Platz', sz.ende); ok('Ziehen hört auf, Meer ruhig, kein Neustart von selbst', sz.still && sz.bleibt);
 const stand = () => p.evaluate(() => { const w = window.__welt, s = w.schaetze; const k = [s.lauf, s.moment]; for (let i = 0; i < 100; i++) w.welt(0.1); return [...k, s.gestalten.map((g) => +g.o.visible).join(''), document.querySelector('#tafel.da h2')?.textContent ?? '']; });
+// R nach dem Finale: Licht, Wasser, Schlange und Figuren wie bei einem frischen Lauf
+const zustand = () => p.evaluate(() => { const w = window.__welt, s = w.schaetze; return { licht: s.stimmung.toArray(), wasser: [w.M.uGlatt.value, w.M.uWucht.value], kraefte: [s.ende, s.rast, s.jubel, s.schau, s.schatten], schein: Math.max(...s.figuren.alle.map((f) => Math.abs(f.u.uSchein.value))), krug: s.krug.visible, mohini: s.mohini.o.visible, amp: w.VU.uAmp.value, blaetter: s.blaetter.visible, wucht: w.q.wucht }; });
+for (const wann of ['nach dem Finale', 'mitten im Raub', 'mitten in der Verteilung']) {
+  if (wann !== 'nach dem Finale') { await p.keyboard.press('Digit5'); await p.evaluate((n) => { for (let i = 0; i < n; i++) window.__welt.welt(0.1); }, wann === 'mitten im Raub' ? 140 : 450); }
+  const vor = await zustand(); await p.keyboard.press('KeyR'); await p.evaluate(() => { window.__welt.q.wucht = Math.min(window.__welt.q.wucht, 0.5); for (let i = 0; i < 35; i++) window.__welt.welt(0.1); }); const z = await zustand();
+  ok(`R ${wann} setzt alles zurück`, vor.kraefte[1] === 1 && z.licht.every((v) => Math.abs(v - 1) < 0.01) && z.wasser[0] === 0 && z.kraefte.every((v) => v === 0) && z.schein === 0 && !z.krug && !z.mohini && !z.blaetter && z.amp > 0.35, JSON.stringify(z));
+}
 await p.keyboard.press('KeyR'); let x = await stand(); ok('R startet von vorn', x[0] && x[1] === -1 && x[2][1] === '0', x.join(' ')); 
-for (const [n, wer, name] of [[1, '1000', 'Halahala'], [2, '1100', 'Airavata'], [3, '1110', 'Lakshmi'], [4, '1111', 'Dhanvantari']]) { await p.keyboard.press('Digit' + n); x = await stand(); ok(`Taste ${n} springt zum Moment`, x[1] === n - 1 && x[2] === wer && x[3].startsWith(name), x.slice(1).join(' ')); }
+for (const [n, wer, name] of [[1, '1000', 'Halahala'], [2, '1100', 'Airavata'], [3, '1110', 'Lakshmi'], [4, '1111', 'Dhanvantari'], [5, '1110', '']]) { await p.keyboard.press('Digit' + n); x = await stand(); ok(`Taste ${n} springt zum Moment`, x[1] === n - 1 && x[2] === wer && x[3].startsWith(name), x.slice(1).join(' ')); }
 ok('keine Fehler in der Konsole', !fehler.length, fehler.join(' | ').slice(0, 400));
 await p.close();
 const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), h = await ctx.newPage(); await h.goto('http://localhost:5197/'); await h.waitForFunction(() => window.__welt);

@@ -8,7 +8,7 @@ npm run dev      # Entwicklung
 npm run build    # fertige Seite in dist/
 ```
 
-**Steuerung:** WASD oder Pfeiltasten zum Gehen, Maus zum Umsehen, Shift zum Rennen. Am Handy links ziehen zum Gehen, rechts zum Umsehen. `F` schaltet den Freiflug ein (Leertaste hoch, C runter). Die vier Schätze beginnen, sobald man die Terrasse betritt. `R` startet sie von vorn, `1` bis `4` springen direkt zu einem Moment.
+**Steuerung:** WASD oder Pfeiltasten zum Gehen, Maus zum Umsehen, Shift zum Rennen. Am Handy links ziehen zum Gehen, rechts zum Umsehen. `F` schaltet den Freiflug ein (Leertaste hoch, C runter). Die vier Schätze und das Finale mit Mohini beginnen, sobald man die Terrasse betritt. `R` startet sie von vorn, `1` bis `4` springen direkt zu einem Moment, `5` zum Finale.
 
 ## Aufbau
 
@@ -19,7 +19,7 @@ npm run build    # fertige Seite in dist/
 | `src/tal.js`, `src/terrasse.js` | Boden, Hügel, Himalaya, Bäume, Ghat mit Chhatri |
 | `src/meer.js` | Wellenlinien, Strudel, Schaum, Wellenkämme |
 | `src/mandara.js`, `src/kurma.js`, `src/vasuki.js`, `src/schlangenkopf.js`, `src/figuren.js` | Berg, Schildkröte, Schlange mit Kopf und züngelnder Zunge, Devas und Asuras |
-| `src/schaetze.js` | die vier Schätze: Zeitablauf und Texte stehen oben in `MOMENTE` |
+| `src/schaetze.js` | die vier Schätze: Zeitablauf und Texte stehen oben in `MOMENTE`, die des Finales in `FIN` und `TAFELN` |
 | `schaetze/` | Bilder der Gestalten, siehe [Anleitung zum Austauschen](schaetze/LIESMICH.md) |
 | `src/main.js` | Ablauf, Quirl-Takt, Vorkompilieren, automatische Auflösung |
 
@@ -27,6 +27,6 @@ Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der
 
 ## Prüfen
 
-`node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente von der Terrasse. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
+`node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
 
 `node scripts/shots.mjs [namen]` macht Screenshots fester Blickpunkte nach `shots/`, `node scripts/pruefung.mjs` testet Steuerung, Grenzen, Quirlen und Touch. Beide brauchen Playwright mit Chromium, das nicht zu den Abhängigkeiten gehört.

@@ -5,6 +5,7 @@ import { malfarbe, tusche, bild } from './paint.js';
 import { V, teil, verbinde, dreh } from './geo.js';
 import { BAHN, punkt, GROSS } from './vasuki.js';
 
+const RUHIG = { jubel: 0, schau: 0, schatten: 0, gold: () => 0 };
 const LEN = { bein: 0.45, arm: 0.31 }, N = 11;
 const VERT = { kopf: `uniform mat4 uGelenk[${N}]; attribute float aBone;`, main: `mat4 G=uGelenk[int(aBone+.5)]; p=(G*vec4(p,1.)).xyz; n=mat3(G)*n;` };
 
@@ -106,23 +107,26 @@ function gelenk(von, nach, l, pol, ziel) { // Knie/Ellbogen
   nach.copy(von).addScaledVector(d, D);
 }
 
+// Im Finale: über 0 golden beschienen, unter 0 im Schatten
+const SCHEIN = { kopf: 'uniform float uSchein;', main: 'c=uSchein>0.?mix(c,c*vec3(1.1,1.03,.84)+vec3(.13,.095,.03),uSchein):c*mix(vec3(1.),vec3(.46,.43,.52),-uSchein);' };
+
 export class Figuren {
   constructor() {
     this.gruppe = new THREE.Group(); this.alle = []; const r = rng(31);
     for (const art of ['deva', 'asura']) {
       const [s0, s1] = art === 'deva' ? BAHN.schwanzReihe : BAHN.kopfReihe;
       for (let i = 0; i < 9; i++) {
-        const G = Array.from({ length: N }, () => new THREE.Matrix4()), u = { uGelenk: { value: G } };
-        const o = bild(baue(art, i), malfarbe({ vert: VERT, uniforms: u }), { linie: tusche({ vert: VERT, uniforms: u, dicke: 0.85 }) });
+        const G = Array.from({ length: N }, () => new THREE.Matrix4()), u = { uGelenk: { value: G }, uSchein: { value: 0 } };
+        const o = bild(baue(art, i), malfarbe({ vert: VERT, uniforms: u, frag: SCHEIN }), { linie: tusche({ vert: VERT, uniforms: u, dicke: 0.85 }) });
         o.traverse((m) => (m.frustumCulled = false));
         this.gruppe.add(o);
-        this.alle.push({ art, G, o, s: mix(s0, s1, (i + 0.45) / 9), seite: i % 2 ? 1 : -1, gr: GROSS * (0.95 + r() * 0.1) * (art === 'asura' ? 1.04 : 1), ph: r() * 6.28, verz: r() * 0.35, fuss: [null, null], neig: 0 });
+        this.alle.push({ art, G, o, u, mitte: V(), s: mix(s0, s1, (i + 0.45) / 9), seite: i % 2 ? 1 : -1, gr: GROSS * (0.95 + r() * 0.1) * (art === 'asura' ? 1.04 : 1), ph: r() * 6.28, verz: r() * 0.35, fuss: [null, null], neig: 0 });
       }
     }
   }
   kreise() { return this.alle.map((f) => { const p = punkt(f.s); return { x: p.x, z: p.z, r: 2.4 }; }); }
   // zug: -1 Devas ziehen .. 1 Asuras ziehen
-  schritt(dt, zeit, versatz, zug, wucht, sofort, rueck = 0, ruhe = 0) {
+  schritt(dt, zeit, versatz, zug, wucht, sofort, rueck = 0, ruhe = 0, fin = RUHIG) {
     for (const f of this.alle) {
       const S = f.gr, deva = f.art === 'deva', p = punkt(f.s + versatz), q = punkt(f.s + versatz + 0.5);
       // vorn = Richtung Berg
@@ -134,11 +138,16 @@ export class Figuren {
       const rad = deva ? 0.85 : 1.3; // Körperradius Vasukis in der Reihe
       const stand = p.clone().addScaledVector(quer, f.seite * (rad + 0.2 * S)).addScaledVector(vorn, -0.12 * S);
       if (rueck) stand.addScaledVector(vorn, -0.62 * S * rueck).addScaledVector(quer, f.seite * 0.4 * S * rueck); // vor dem Gift zurückweichen
+      const q0 = quer.clone(), gold = deva ? fin.gold(p.x) : 0; f.u.uSchein.value = deva ? gold : -fin.schatten;
+      if (fin.schau > 0) { // zu Mohini wenden
+        const von = Math.atan2(vorn.x, vorn.z), d = Math.atan2(fin.ziel.x - p.x, fin.ziel.z - p.z) - von, w = von + Math.atan2(Math.sin(d), Math.cos(d)) * smooth(f.verz * 0.8, 0.7 + f.verz * 0.8, fin.schau);
+        vorn.set(Math.sin(w), 0, Math.cos(w)); quer.crossVectors(hoch, vorn);
+      }
       const erde = Math.max(gelaende(stand.x, stand.z), 0.35);
       const becken = stand.clone().addScaledVector(vorn, -ne * 0.62 * S); becken.y = erde + S * (0.9 - 0.2 * Math.max(0, ne) + 0.008 * Math.sin(zeit * 2.2 + f.ph));
       const up = hoch.clone().multiplyScalar(Math.cos(ne)).addScaledVector(vorn, -Math.sin(ne));
       const blick = vorn.clone().multiplyScalar(Math.cos(ne)).addScaledVector(hoch, Math.sin(ne));
-      const zumSeil = quer.clone().multiplyScalar(-f.seite);
+      f.mitte.copy(becken); const zumSeil = q0.multiplyScalar(-f.seite);
       const tv = blick.clone().addScaledVector(zumSeil, 0.5).normalize(), mat = (m, o, u, v) => { const x = V().crossVectors(u, v).normalize(), z = V().crossVectors(x, u); m.makeBasis(x.multiplyScalar(S), u.clone().normalize().multiplyScalar(S), z.multiplyScalar(S)).setPosition(o); };
       const uB = hoch.clone().lerp(up, 0.5).normalize();
       mat(f.G[0], becken, uB, vorn);
@@ -151,6 +160,9 @@ export class Figuren {
         const vor = (s * f.seite < 0 ? 0.36 : 0.08);
         const h = punkt(f.s + versatz + (deva ? 1 : -1) * vor * S).addScaledVector(zumSeil, -rad * 0.62); h.y += rad * 0.78;
         if (rueck) h.lerp(hals.clone().addScaledVector(vorn, 0.36 * S).addScaledVector(tx, s * 0.15 * S).addScaledVector(hoch, (0.02 + 0.02 * Math.sin(zeit * 1.7 + f.ph + s)) * S), smooth(0, 1, rueck));
+        // Asuras reißen die Arme hoch, beschienene Devas legen die Hände vor der Brust zusammen
+        if (!deva && fin.jubel > 0) h.lerp(hals.clone().addScaledVector(tx, s * 0.36 * S).addScaledVector(hoch, (0.44 + 0.08 * Math.sin(zeit * 3.4 + f.ph * 2 + s * 0.7)) * S), smooth(f.verz, 0.65 + f.verz, fin.jubel));
+        if (gold > 0) h.lerp(rumpf.clone().addScaledVector(up, 0.4 * S).addScaledVector(vorn, 0.25 * S).addScaledVector(tx, s * 0.035 * S), smooth(0, 1, gold));
         const e = V(), l = LEN.arm * S, ziel = h.clone(); gelenk(sch, ziel, l * 1.06, hoch.clone().multiplyScalar(-1).addScaledVector(zumSeil, -0.7), e);
         glied(f.G[o], sch, e, vorn, S); glied(f.G[u], e, ziel, vorn, S);
       });

@@ -2,8 +2,8 @@
 // Alles ergibt sich aus (moment, t). Deshalb kann man jederzeit springen oder von vorn beginnen.
 import * as THREE from 'three';
 import { mix, smooth, clamp, rng } from './world.js';
-import { GLSL, U, malfarbe } from './paint.js';
-import { V, farbe, kontur } from './geo.js';
+import { GLSL, U, malfarbe, tusche, bild as gemalt } from './paint.js';
+import { V, farbe, kontur, teil, verbinde, dreh } from './geo.js';
 import { wasserY } from './meer.js';
 import BILDER from 'virtual:schatzbilder';
 import masse from '../schaetze/schaetze.json';
@@ -15,8 +15,18 @@ const MOMENTE = [
   { bild: 'shiva', auf: [6.5, 12.5], ab: [22.5, 27], platz: [87, 13, -246, 0.92], licht: '#d9e0c8', glanz: 0.5, titel: 'Halahala, das Gift', text: 'Zuerst steigt ein Gift auf, das alles Leben bedroht. Shiva trinkt es und hält es in seiner Kehle fest, die davon blau wird.' },
   { bild: 'airavata', auf: [3, 9], ab: [17, 21.5], platz: [-53, 13, -246, 0.88], licht: '#f3e7bd', glanz: 0.75, titel: 'Airavata', text: 'Der weiße Elefant erhebt sich festlich geschmückt aus dem Milchozean. Indra, der König der Devas, wählt ihn als Reittier.' },
   { bild: 'lakshmi', auf: [3, 9], ab: [17, 21.5], platz: [66, 13, -246, 0.92], licht: '#f7d98a', glanz: 1, titel: 'Lakshmi', text: 'Auf einer Lotusblüte erscheint die Göttin des Glücks und der Fülle. Sie wählt Vishnu zu ihrem Gemahl.' },
-  { bild: 'dhanvantari', auf: [3, 9], ab: [17, 21.5], platz: [46, 13, -246, 0.92], licht: '#ffeeb0', glanz: 1.35, titel: 'Dhanvantari mit dem Amrita', text: 'Der Arzt der Götter bringt den Krug mit dem Trank der Unsterblichkeit. Das Quirlen ist vollbracht, und das Meer wird still.' },
+  { bild: 'dhanvantari', auf: [3, 9], ab: [17, 21.5], platz: [46, 13, -246, 0.92], licht: '#ffeeb0', glanz: 1.35, titel: 'Dhanvantari mit dem Amrita', text: 'Der Arzt der Götter bringt den Krug mit dem Trank der Unsterblichkeit. Darauf haben alle gewartet.' },
 ];
+
+// Das Finale nach den vier Momenten, Zeiten in Sekunden
+const FIN = { aufloesen: [0.5, 6], flug: [6.5, 12.5], huelle: [17, 20.5, 24.5], schweben: [33, 38.5, 48.5], ruhe: 49, verblassen: [51, 55.5], schluss: 62 };
+const TAFELN = [
+  { von: 6.5, bis: 16.5, text: 'Die Asuras reißen den Krug mit dem Amrita an sich.' },
+  { von: 22, bis: 32.5, text: 'Da verwandelt sich Vishnu in die bezaubernde Mohini. Die Asuras überlassen ihr den Trank.' },
+  { von: 37, bis: 48.5, text: 'Doch sie gibt ihn nur den Devas. Sie werden unsterblich.' },
+  { von: 54.5, bis: 61, titel: 'Samudra Manthan –\nDas Quirlen des Milchozeans' },
+];
+const RAUB = V(-36, 23, -211), KRUG = 6.4; // Krug über der Reihe der Asuras, Höhe in Metern
 
 const lade = (url) => new Promise((ok, nein) => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => nein(new Error('Bild fehlt: ' + url.slice(0, 80))); b.src = url; });
 function textur(b, vormal = false) { const t = new THREE.Texture(b); t.premultiplyAlpha = vormal; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t; }
@@ -46,7 +56,7 @@ class Gestalt {
     this.b = (this.h * bild.width * (R[2] - R[0])) / (bild.height * (R[3] - R[1]));
     this.o = new THREE.Group(); this.o.visible = false;
     const sch = m.schale || [-9, -9, 1, 1];
-    this.u = { uBild: { value: textur(bild, true) }, uHoehe: { value: hoehenkarte(bild) }, uNass: { value: 0 }, uWasser: { value: 0 }, uBlau: { value: 0 }, uHals: { value: halsmaske(bild, m.hals) }, uSchale: { value: new THREE.Vector4(sch[0], 1 - sch[1], sch[2], sch[3]) }, uVoll: { value: 0 }, uGlanz: { value: 0 }, uLicht: { value: new THREE.Color('#fff') } };
+    this.u = { uBild: { value: textur(bild, true) }, uHoehe: { value: hoehenkarte(bild) }, uNass: { value: 0 }, uWasser: { value: 0 }, uBlau: { value: 0 }, uHals: { value: halsmaske(bild, m.hals) }, uSchale: { value: new THREE.Vector4(sch[0], 1 - sch[1], sch[2], sch[3]) }, uVoll: { value: 0 }, uWeg: { value: 0 }, uBlass: { value: 0 }, uGlanz: { value: 0 }, uLicht: { value: new THREE.Color('#fff') } };
     const p = new THREE.PlaneGeometry(this.b, this.h, 30, 40); p.translate(0, this.h / 2, 0);
     for (let i = 0, u = p.attributes.uv; i < u.count; i++) u.setXY(i, mix(R[0], R[2], u.getX(i)), 1 - mix(R[3], R[1], u.getY(i)));
     const g = new THREE.InstancedBufferGeometry(); g.index = p.index; for (const k of ['position', 'uv']) g.setAttribute(k, p.attributes[k]);
@@ -58,7 +68,7 @@ class Gestalt {
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
       vertexShader: `attribute float aSchicht; varying vec2 vUv; varying vec3 vW; varying float vS; ${WOELBUNG}
         void main(){ vUv=uv; vS=aSchicht; vec3 p=position; p.z+=woelbung(uv)-aSchicht*.16; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `varying vec2 vUv; varying vec3 vW; varying float vS; ${GLSL} uniform sampler2D uBild; uniform float uNass,uWasser,uBlau,uGlanz; uniform sampler2D uHals; uniform vec4 uSchale; uniform float uVoll; uniform vec3 uLicht;
+      fragmentShader: `varying vec2 vUv; varying vec3 vW; varying float vS; ${GLSL} uniform sampler2D uBild; uniform float uNass,uWasser,uBlau,uGlanz; uniform sampler2D uHals; uniform vec4 uSchale; uniform float uVoll,uWeg,uBlass; uniform vec3 uLicht;
         void main(){ vec4 t=texture2D(uBild,vUv,-.6), weich=texture2D(uBild,vUv,1.3); float a=clamp((t.a-.62)/max(fwidth(t.a),.02)+.5,0.,1.); if(a<.03) discard;
           vec3 c=t.rgb/max(t.a,.02); // vormultipliziert geladen, sonst entstünden helle Ränder
           c=clamp(c+(c-weich.rgb/max(weich.a,.02))*.35*smoothstep(.9,1.,weich.a),0.,1.); // Zeichnung nachschärfen
@@ -71,6 +81,10 @@ class Gestalt {
           float d=vW.y-uWasser; schaum=max(schaum,smoothstep(.3,-.2,d-2.4*uNass*(n2.g)-.3));
           c=mix(c,mix(vec3(.93,.92,.87),vec3(.68,.78,.79),smoothstep(sch+.10,sch+.02,guss)*.7),schaum);
           if(vS>.5) c=vec3(.27,.17,.12);
+          // Verblassen: feines Raster, das wie ein weicher Übergang wirkt
+          if(uBlass>0.){ float r=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); a*=clamp((1.-uBlass)*1.3-.3*r,0.,1.); if(a<.03) discard; c=mix(c,vec3(1.,.95,.78),uBlass*.55); }
+          // In goldenes Licht auflösen
+          if(uWeg>0.){ float k=texture2D(uPig,vUv*vec2(1.7,2.6)).g*.55+texture2D(uPig,vUv*vec2(4.3,6.1)+.2).r*.45-mix(.36,.66,uWeg); a*=smoothstep(0.,.02,k); if(a<.03) discard; c=mix(c,vec3(1.,.88,.52),max(smoothstep(.16,.0,k),smoothstep(.0,.6,uWeg)*.55)); }
           vec3 st=mix(uStimmung,vec3(1.),.62);
           gl_FragColor=vec4(dunst(papier(c),length(cameraPosition-vW)*.25)*st,a); }`,
     }));
@@ -97,6 +111,15 @@ class Gestalt {
   }
   punkt([x, y]) { return this.o.localToWorld(V(((x - this.R[0]) / (this.R[2] - this.R[0]) - 0.5) * this.b, ((this.R[3] - y) / (this.R[3] - this.R[1])) * this.h, 2.2)); }
 }
+
+function krug() { // einfacher Kalasha: Goldkörper, rotes Band, Deckel. Höhe 1, Ursprung in der Mitte
+  const p = [[0, -0.5], [0.15, -0.5], [0.17, -0.46], [0.13, -0.42], [0.26, -0.35], [0.36, -0.22], [0.385, -0.08], [0.35, 0.06], [0.25, 0.15], [0.16, 0.19], [0.145, 0.25], [0.19, 0.3], [0.21, 0.32], [0.18, 0.34], [0, 0.345]];
+  const T = [teil(dreh(p, 36), '#dba943'), teil(dreh([[0, 0.33], [0.165, 0.33], [0.15, 0.38], [0.07, 0.42], [0.035, 0.44], [0.055, 0.47], [0.03, 0.5], [0, 0.52]], 24), '#e4bd62'), teil(new THREE.TorusGeometry(0.385, 0.022, 6, 40), '#9c3a2c', [0, -0.08, 0], [Math.PI / 2, 0, 0]), teil(new THREE.TorusGeometry(0.155, 0.02, 6, 28), '#9c3a2c', [0, 0.215, 0], [Math.PI / 2, 0, 0])];
+  for (let i = 0; i < 12; i++) { const w = (i / 12) * 6.2832; T.push(teil(new THREE.SphereGeometry(0.03, 7, 5), i % 2 ? '#f3e6c0' : '#2f6f6a', [Math.sin(w) * 0.375, 0.0, Math.cos(w) * 0.375]), teil(new THREE.SphereGeometry(1, 7, 6), '#c08a33', [Math.sin(w) * 0.3, -0.25, Math.cos(w) * 0.3], [0, w, 0], [0.045, 0.085, 0.035])); }
+  const o = gemalt(verbinde(T), malfarbe({ frag: { main: 'c=mix(c*1.12+.05,vec3(1.,.95,.72),smoothstep(.86,.97,dot(N,normalize(uSonne+normalize(cameraPosition-vW))))*.85);' } }), { linie: tusche({ dicke: 1.1 }) });
+  o.traverse((m) => (m.frustumCulled = false)); o.visible = false; return o;
+}
+function scheinBild() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), v = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [r, a] of [[0, 1], [0.22, 0.95], [0.45, 0.55], [0.7, 0.17], [1, 0]]) v.addColorStop(r, `rgba(${Math.round(255 * (1 - r * 0.8))},0,0,${a})`); g.fillStyle = v; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
 
 function ballenBild() { // eingerollte Wolke im Miniaturstil: r Helligkeit, g Tuschelinie, a Deckkraft
   const W = 256, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d');
@@ -136,14 +159,16 @@ class Ballen {
 }
 
 export class Schaetze {
-  constructor(kamera) {
-    Object.assign(this, { kamera, gruppe: new THREE.Group(), moment: -1, t: 0, lauf: false, vorbei: false, warten: 0, wild: 0, rueck: 0, ende: 0, stimmung: V(1, 1, 1), gestalten: [] });
+  constructor(kamera, figuren) {
+    Object.assign(this, { kamera, figuren, rast: 0, jubel: 0, schau: 0, schatten: 0, ziel: V(0, 0, 0), mohiniX: -99, flackern: 0, gruppe: new THREE.Group(), moment: -1, t: 0, lauf: false, vorbei: false, warten: 0, wild: 0, rueck: 0, ende: 0, stimmung: V(1, 1, 1), gestalten: [] });
     const r = rng(99); this.z = Array.from({ length: 90 }, () => [r(), r(), r(), r()]);
     const tex = ballenBild();
     this.schaum = new Ballen(46, tex, '#8fb0b5', '#f4efe2', '#64868f');
     this.gift = new Ballen(90, schwadenBild(), '#2b2350', '#6f62a3', '#1c1538', 2);
     this.schluck = new Ballen(5, this.gift.netz.material.uniforms.uTex.value, '#2a2150', '#6d5aa0', '#1a1236', 2); this.schluck.netz.renderOrder = 5;
     this.gruppe.add(this.schaum.netz, this.gift.netz, this.schluck.netz);
+    // Finale: Krug, Lichtschein (0 Krug, 1 Hülle, 2 bis 10 Devas, danach Funken)
+    this.krug = krug(); this.schein = new Ballen(56, scheinBild(), '#f3c763', '#fff6d6', '#fff'); this.schein.netz.renderOrder = 4; this.gruppe.add(this.krug, this.schein.netz);
     // Leuchten und Schaum auf dem Wasser
     this.fu = { uKraft: { value: 0 }, uFarbe: { value: new THREE.Color('#fff') }, uDreh: { value: 0 } };
     const f = new THREE.CircleGeometry(1, 72); f.rotateX(-Math.PI / 2);
@@ -163,10 +188,12 @@ export class Schaetze {
     this.tafel = document.getElementById('tafel'); this.tafelNr = -1; this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler();
   }
   async laden() {
+    const mo = lade(BILDER.mohini.url);
     this.gestalten = await Promise.all(MOMENTE.map(async ({ bild, licht }) => {
       const { url, eigen, arm } = BILDER[bild], g = new Gestalt(bild, await lade(url), eigen); if (arm) g.armDazu(await lade(arm));
       g.gu.uFarbe.value.set(licht); g.u.uLicht.value.set(licht); this.gruppe.add(g.o); return g;
     }));
+    const g = (this.mohini = new Gestalt('mohini', await mo, BILDER.mohini.eigen)); g.gu.uFarbe.value.set('#f9e0b0'); g.u.uLicht.value.set('#f9e0b0'); this.gruppe.add(g.o);
   }
   get laeuft() { return this.lauf; }
   vonVorn() { this.lauf = true; this.vorbei = false; this.moment = -1; this.warten = 0; }
@@ -176,36 +203,45 @@ export class Schaetze {
     if (aufTerrasse && !this.lauf && !this.vorbei) this.vonVorn();
     if (this.lauf && this.moment < 0) { if (wucht > 0.98) this.warten += dt; if (this.warten > WARTEN) { this.moment = 0; this.t = 0; } }
     else if (this.lauf) {
-      this.t += dt; const M = MOMENTE[this.moment];
-      if (this.t > M.ab[1] + (this.moment < 3 ? PAUSE : 0)) { if (this.moment < 3) { this.moment++; this.t = 0; } else { this.lauf = false; this.vorbei = true; } }
+      this.t += dt; const M = MOMENTE[Math.min(3, this.moment)];
+      if (this.moment < 4 ? this.t > M.ab[1] + (this.moment < 3 ? PAUSE : 5) : this.t > FIN.schluss) { if (this.moment < 4) { this.moment++; this.t = 0; } else { this.lauf = false; this.vorbei = true; } }
     }
-    const n = this.moment, t = this.vorbei ? 1e3 : this.t, M = MOMENTE[Math.max(0, n)], an = n >= 0, auf = an ? smooth(M.auf[0], M.auf[1], t) : 0, ab = an ? smooth(M.ab[0], M.ab[1], t) : 0;
+    const n = this.moment, t = this.vorbei ? 1e3 : this.t, M = MOMENTE[clamp(n, 0, 3)], fin = n === 4, an = n >= 0 && !fin, auf = an ? smooth(M.auf[0], M.auf[1], t) : 0, ab = an ? smooth(M.ab[0], M.ab[1], t) : 0;
     const boden = wasserY(ORT.x, ORT.z);
     // Kräfte, weich nachgeführt, damit auch Sprünge nicht rucken
     const folge = (k, ziel, sek) => { this[k] += clamp(ziel - this[k], -dt / sek, dt / sek); };
     const kocht = an ? smooth(0, 2.5, t) * (1 - smooth(M.auf[1] - 0.5, M.auf[1] + 4, t)) : 0;
-    folge('wild', an ? smooth(0, 3, t) * (1 - ab) : 0, 1.5);
+    folge('wild', an ? smooth(0, 3, t) * (1 - ab) : fin && t > 6 && t < 19 ? 0.7 : 0, 1.5);
     const giftig = n === 0 ? smooth(1.2, 5, t) * (1 - smooth(17.5, 21, t)) : 0;
     folge('rueck', n === 0 && t > 2.2 && t < 21 ? 1 : 0, 2.2);
-    folge('ende', this.vorbei || (n === 3 && t > M.ab[0] + 1) ? 1 : 0, 5);
+    const zu = (k, ein, rauf, runter) => folge(k, ein, ein > this[k] ? rauf : runter);
+    zu('ende', fin && t > FIN.ruhe ? 1 : 0, 7, 2.2); zu('rast', fin && t > 1.5 ? 1 : 0, 3.5, 2.2);
+    zu('jubel', fin && t > FIN.flug[1] - 3 && t < FIN.huelle[0] + 1.5 ? 1 : 0, 1.6, 1.6); zu('schau', fin && t > FIN.huelle[1] && t < FIN.verblassen[1] ? 1 : 0, 2.6, 2.6);
+    zu('schatten', fin && t > FIN.schweben[0] + 2 ? (t > FIN.ruhe + 2 ? 0.45 : 1) : 0, 3, 3);
     const ziel = V(1, 1, 1), hell = an ? smooth(M.auf[0] - 1, M.auf[1], t) * (1 - ab * 0.75) : 0;
     if (n === 0) ziel.lerp(V(0.4, 0.37, 0.56), giftig); if (n === 2) ziel.lerp(V(1.1, 1.0, 0.8), hell); if (n === 3) ziel.lerp(V(1.17, 1.07, 0.84), hell); if (n === 1) ziel.lerp(V(1.04, 1.02, 0.95), hell);
-    this.stimmung.lerp(ziel, 1 - Math.exp(-dt * 2.2)); U.uStimmung.value.copy(this.stimmung);
+    if (fin) {
+      const raub = smooth(5.5, 8.5, t) * (1 - smooth(17.5, 20.5, t)), flackern = 0.5 + 0.28 * Math.sin(zeit * 5.1) + 0.22 * Math.sin(zeit * 8.7 + 1.3);
+      ziel.set(1.04, 1.02, 0.95).lerp(V(0.99 + 0.1 * flackern, 0.74 + 0.07 * flackern, 0.7 + 0.06 * flackern), raub).lerp(V(1.07, 1.01, 0.88), smooth(20, 24, t)).lerp(V(1.0, 0.94, 0.8), smooth(35, 39, t)).lerp(V(1.17, 1.06, 0.79), smooth(FIN.ruhe, FIN.ruhe + 6, t));
+    }
+    this.stimmung.lerp(ziel, 1 - Math.exp(-dt * (fin && t < 18 ? 5 : 2.2))); U.uStimmung.value.copy(this.stimmung);
 
     // Gestalten
     const kam = this.kamera.position;
     this.gestalten.forEach((g, i) => {
-      const da = i < n || (i === n && t > M.auf[0] - 0.4); g.o.visible = da; if (!da) return;
+      const weg = fin && i === 3 ? smooth(FIN.aufloesen[0], FIN.aufloesen[1], t) : 0; g.u.uWeg.value = weg; // Dhanvantari löst sich im Finale auf
+      const da = weg < 1 && (i < n || (i === n && t > M.auf[0] - 0.4)); g.o.visible = da; if (!da) return;
       const m = MOMENTE[i], a = i < n ? 1 : auf, b = i < n ? 1 : ab, sanft = b * b * (3 - 2 * b), wo = m.platz, tief = g.h + 2.5;
       const schwebe = 0.55 * Math.sin(zeit * 0.7 + i * 1.7);
       g.o.position.set(mix(ORT.x, wo[0], sanft), mix(boden + 2.6 - tief * (1 - a), wo[1], sanft) + schwebe * a + 5 * Math.sin(Math.PI * b) * (b < 1 ? 1 : 0), mix(ORT.z, wo[2], sanft));
       g.o.scale.setScalar(mix(1, wo[3], sanft));
       g.o.rotation.y = Math.atan2(kam.x - g.o.position.x, kam.z - g.o.position.z) + 0.05 * Math.sin(zeit * 0.45 + i);
       const jetzt = i === n; g.u.uNass.value = jetzt ? 1 - smooth(M.auf[1] - 3.2, M.auf[1] + 1.8, t) : 0; g.u.uWasser.value = jetzt && a < 1 ? boden : -99;
-      const glanz = jetzt ? mix(m.glanz, m.glanz * 0.34, sanft) * smooth(m.auf[0], m.auf[1], t) : m.glanz * 0.34; g.gu.uKraft.value = glanz * (1 + 0.05 * Math.sin(zeit * 1.6)) * (i === 0 && jetzt ? 1 - 0.55 * giftig : 1); g.u.uGlanz.value = glanz;
+      const glanz = jetzt ? mix(m.glanz, m.glanz * 0.34, sanft) * smooth(m.auf[0], m.auf[1], t) : m.glanz * 0.34; g.gu.uKraft.value = glanz * (1 + 0.05 * Math.sin(zeit * 1.6)) * (i === 0 && jetzt ? 1 - 0.55 * giftig : 1) * (weg ? (1 + 5 * Math.sin(Math.PI * weg)) * (1 - weg) : 1); g.u.uGlanz.value = glanz;
       if (i === 0) { g.u.uVoll.value = jetzt ? smooth(12.6, 14.4, t) * (1 - smooth(15.2, 17, t)) : 0; g.u.uBlau.value = jetzt ? smooth(16.4, 18.6, t) : 1; if (g.arm) { g.armU.uT.value = jetzt ? smooth(14.4, 16, t) * (1 - smooth(18.8, 20.4, t)) : 0; g.armU.uLeer.value = jetzt && t < 17 ? 0 : 1; } }
       g.o.updateMatrixWorld();
     });
+    this.finale(fin, t, zeit, boden, kam);
 
     // Leuchtender, schäumender Fleck
     const F = this.fleck; F.visible = kocht > 0.01; if (F.visible) { F.position.set(ORT.x, boden + 0.5, ORT.z); F.scale.setScalar(24); this.fu.uKraft.value = kocht * (n === 3 ? 1.15 : 1); this.fu.uFarbe.value.set(n === 0 ? '#7d6bb8' : M.licht); this.fu.uDreh.value += dt * 1.1; }
@@ -230,12 +266,50 @@ export class Schaetze {
       this.m4.compose(V(ORT.x + (c - 0.5) * g.b * 0.8, y, ORT.z + 2.4 + d), this.q.identity(), V(s, s * (1.6 + 2.6 * l), s)); this.tropfen.setMatrixAt(i, this.m4); } this.tropfen.instanceMatrix.needsUpdate = true; }
 
     // Blütenblätter um Lakshmi
-    const bl = n === 2 ? smooth(5, 8, t) * (1 - smooth(20, 25, t)) : 0; this.blaetter.visible = bl > 0.01;
-    if (bl > 0.01) { const g = this.gestalten[2].o.position; for (let i = 0; i < 44; i++) { const [a, b, c, d] = this.z[i], l = (zeit * (0.055 + 0.03 * a) + b) % 1, s = bl * (0.6 + 0.5 * d) * Math.min(1, l * 12) * Math.min(1, (1 - l) * 10), w = zeit * (0.7 + a) + c * 9;
+    const bl = n === 2 ? smooth(5, 8, t) * (1 - smooth(20, 25, t)) : fin ? 0.9 * smooth(20.5, 23.5, t) * (1 - smooth(FIN.ruhe, FIN.verblassen[1], t)) : 0; this.blaetter.visible = bl > 0.01;
+    if (bl > 0.01) { const g = (fin ? this.mohini : this.gestalten[2]).o.position; for (let i = 0; i < 44; i++) { const [a, b, c, d] = this.z[i], l = (zeit * (0.055 + 0.03 * a) + b) % 1, s = bl * (0.6 + 0.5 * d) * Math.min(1, l * 12) * Math.min(1, (1 - l) * 10), w = zeit * (0.7 + a) + c * 9;
       this.m4.compose(V(mix(g.x, 0, 0.3) + (c - 0.5) * 58 + 2.2 * Math.sin(w), boden + 36 * (1 - l), ORT.z + 3 + d * 40 + Math.cos(w)), this.q.setFromEuler(this.e.set(w, w * 0.6, Math.sin(w))), V(s, s, s)); this.blaetter.setMatrixAt(i, this.m4); } this.blaetter.instanceMatrix.needsUpdate = true; }
 
     // Texttafel: vom Aufsteigen bis die Gestalt ihren Platz hat
-    const nr = an && !this.vorbei && t > (n === 0 ? 2.5 : M.auf[0]) && t < M.ab[1] - 0.6 ? n : -1;
-    if (nr !== this.tafelNr) { this.tafelNr = nr; this.tafel.classList.toggle('da', nr >= 0); if (nr >= 0) { this.tafel.querySelector('h2').textContent = M.titel; this.tafel.querySelector('p').textContent = M.text; } }
+    let nr = an && !this.vorbei && t > (n === 0 ? 2.5 : M.auf[0]) && t < M.ab[1] - 0.6 ? n : -1;
+    if (fin && !this.vorbei) { nr = TAFELN.findIndex((x) => t > x.von && t < x.bis); if (nr >= 0) nr += 4; }
+    if (nr !== this.tafelNr) { this.tafelNr = nr; this.tafel.classList.toggle('da', nr >= 0); if (nr >= 0) { const x = nr < 4 ? M : TAFELN[nr - 4]; this.tafel.classList.toggle('schlicht', !x.titel); this.tafel.classList.toggle('schluss', !x.text); this.tafel.querySelector('h2').textContent = x.titel ?? ''; this.tafel.querySelector('p').textContent = x.text ?? ''; } }
+  }
+
+  // Wie weit ein Deva bei x schon vom Licht des Amrita beschienen ist
+  gold(x) { return this.moment !== 4 ? 0 : this.vorbei || this.t > FIN.schweben[2] ? 1 : this.t > FIN.schweben[0] + 3 ? smooth(-2, 3, this.mohiniX - x) : 0; }
+
+  // Raub, Mohini, Verteilung, Ausklang
+  finale(an, t, zeit, boden, kam) {
+    const K = this.krug, S = this.schein, g = this.mohini, m = g.m.krug || [0.5, 0.4]; K.visible = S.netz.visible = g.o.visible = false; if (!an) return;
+    // Krug: erst in Dhanvantaris Händen, dann im Ruck zu den Asuras gezogen
+    const dh = this.gestalten[3], wo = MOMENTE[3].platz, d = V(wo[0], wo[1] + wo[3] * dh.h * (1 - ((dh.m.krug || [0, 0.4])[1] - dh.R[1]) / (dh.R[3] - dh.R[1])), wo[2] + 1.5);
+    const klein = smooth(FIN.huelle[0], FIN.huelle[1], t), roh = clamp((t - FIN.flug[0]) / (FIN.flug[1] - FIN.flug[0])), ruck = clamp(roh + 0.045 * Math.sin(roh * 25) * Math.sin(Math.PI * roh)), u = ruck * ruck * (3 - 2 * ruck), mitte = V(4, 34, -186);
+    const oben = smooth(FIN.flug[1] - 1, FIN.flug[1] + 1, t) * (1 - smooth(FIN.huelle[0] - 1.5, FIN.huelle[0] + 1, t)), p = V(0, 0, 0).addScaledVector(d, (1 - u) ** 2).addScaledVector(mitte, 2 * u * (1 - u)).addScaledVector(RAUB, u * u);
+    p.x += oben * (3.2 * Math.sin(zeit * 1.9) + 1.2 * Math.sin(zeit * 4.3)); p.y += 0.4 * Math.sin(zeit * 1.1) + oben * 1.1 * Math.sin(zeit * 3.1) + 7 * u * (1 - klein); p.x -= 5 * u * (1 - klein);
+    const da = smooth(1, 3.5, t), gr = mix(mix(4.1, KRUG, smooth(4, 8, t)), 2.2, klein);
+    K.visible = da > 0 && t < FIN.huelle[1]; if (K.visible) { K.position.copy(p); K.scale.setScalar(gr * (0.6 + 0.4 * da)); K.rotation.set(0.12, zeit * 0.5, (roh > 0 && roh < 1 ? 0.35 * Math.sin(roh * 25) * Math.sin(Math.PI * roh) : 0) + oben * 0.16 * Math.sin(zeit * 2.7)); }
+    // Mohini: steht genau dort, wo der Krug war, gleitet vor dem Berg vorbei und über die Reihe der Devas
+    const weg = Math.max(1 - smooth(FIN.huelle[1] - 0.6, FIN.huelle[1] + 1.6, t), smooth(FIN.verblassen[0], FIN.verblassen[1], t));
+    const quer = smooth(FIN.schweben[0], FIN.schweben[1], t), reihe = clamp((t - FIN.schweben[1] + 0.8) / (FIN.schweben[2] - FIN.schweben[1] + 0.8)), y0 = RAUB.y - g.h * (1 - (m[1] - g.R[1]) / (g.R[3] - g.R[1]));
+    const links = RAUB.x - ((m[0] - g.R[0]) / (g.R[2] - g.R[0]) - 0.5) * g.b, x = mix(links, 21, quer) + 42 * reihe * (0.7 + 0.3 * reihe);
+    this.mohiniX = x; g.o.visible = weg < 1; g.u.uBlass.value = weg; g.u.uWasser.value = -99;
+    g.o.position.set(x, y0 + 0.5 * Math.sin(zeit * 0.8) * smooth(FIN.huelle[2], FIN.huelle[2] + 2, t) + 1.5 * Math.sin(Math.PI * quer), RAUB.z + 13 * Math.sin(Math.PI * quer) - 2 * quer);
+    g.o.rotation.y = Math.atan2(kam.x - g.o.position.x, kam.z - g.o.position.z);
+    // Auf dem Weg wendet sie sich zu den Devas, ihre offene Hand weist dann zu ihnen
+    const dreh = Math.cos(Math.PI * smooth(FIN.schweben[0] - 0.2, FIN.schweben[0] + 1.8, t)); g.koerper.scale.x = Math.sign(dreh || 1) * Math.max(0.04, Math.abs(dreh));
+    const kraft = 0.75 * (1 - weg); g.gu.uKraft.value = kraft * (1 + 0.05 * Math.sin(zeit * 1.6)); g.u.uGlanz.value = kraft * 0.8; this.ziel.copy(g.o.position); g.o.updateMatrixWorld();
+    // Lichtschein
+    S.netz.visible = true; const vor = V(0, 0, 0).subVectors(kam, p).normalize();
+    S.setze(0, p.x - vor.x * 3, p.y - vor.y * 3, p.z - vor.z * 3, gr * 3.4 * (1 + 0.06 * Math.sin(zeit * 2.3)), 0, K.visible ? 0.95 * da : 0);
+    const h = smooth(FIN.huelle[0], FIN.huelle[1] - 0.4, t) * (1 - smooth(FIN.huelle[1] + 0.4, FIN.huelle[2], t)), hy = mix(p.y, y0 + g.h * 0.5, klein);
+    S.setze(1, p.x + vor.x * 7, hy, p.z + vor.z * 7, mix(8, 46, smooth(FIN.huelle[0], FIN.huelle[1], t)), 0, h);
+    this.figuren.alle.filter((f) => f.art === 'deva').forEach((f, i) => { const go = this.gold(f.mitte.x), blitz = this.vorbei ? 0 : Math.sin(Math.PI * go); S.setze(2 + i, f.mitte.x, f.mitte.y + 1.6, f.mitte.z - 2.2, 11 + 6 * blitz, 0, go * (0.8 + 0.06 * Math.sin(zeit * 1.4 + i)) + 0.3 * blitz); });
+    // Funken: steigen aus Dhanvantari auf, später rieseln sie aus Mohinis Krug zu den Devas
+    const f1 = smooth(1, 2.5, t) * (1 - smooth(6, 8.5, t)), f2 = smooth(FIN.schweben[1] - 1, FIN.schweben[1] + 0.5, t) * (1 - smooth(FIN.schweben[2], FIN.schweben[2] + 1.5, t)), hand = g.punkt([m[0], m[1]]); hand.x = 2 * x - hand.x;
+    for (let i = 11; i < S.n; i++) { const [a, b, c, e] = this.z[i], l = (zeit * (0.22 + 0.2 * a) + b) % 1, k = Math.sin(Math.PI * l);
+      if (f1 > 0) S.setze(i, d.x + (c - 0.5) * 12 + Math.sin(zeit + i) * 0.8, wo[1] + e * 20 + l * 9, d.z + 2, (0.5 + 0.9 * a) * f1, 0, k * f1);
+      else S.setze(i, hand.x + (c - 0.35) * 9 * l, hand.y - 13 * l * l, hand.z + 1, 0.5 + 0.8 * a, 0, k * f2); }
+    S.fertig();
   }
 }

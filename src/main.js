@@ -25,7 +25,7 @@ const wald = baeume(), berg = mandara(), schild = kurma(), drehpunkt = new THREE
 drehpunkt.position.set(MANDARA.x, 0, MANDARA.z); drehpunkt.add(berg);
 const wasser = meer(), kaemme = new Kaemme(), schlange = kopf(), figuren = new Figuren(), zuengeln = new Zuengeln();
 szene.add(boden3d(), himalaya(), wald.gruppe, bueschel(), terrasse(), wasser, kaemme.gruppe, drehpunkt, schild, koerper(), schlange, figuren.gruppe, himmel());
-const schaetze = new Schaetze(kamera); szene.add(schaetze.gruppe);
+const schaetze = new Schaetze(kamera, figuren); szene.add(schaetze.gruppe);
 wasser.material.uniforms.uKopf.value.set(KOPF.x, KOPF.z);
 
 const st = new Steuerung(kamera, flaeche, [...wald.kreise, ...SAEULEN, ...figuren.kreise()]);
@@ -53,27 +53,27 @@ function welt(dt, sofort) {
   const nah = Math.min(Math.hypot(st.pos.x, st.pos.z + 95), Math.hypot(Math.abs(st.pos.x) - 60, st.pos.z + 185) - 25);
   const terr = Math.abs(st.pos.x) < 5 && st.pos.z < -82 && st.pos.z > -114;
   schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht);
-  const { wild, rueck, ende } = schaetze;
+  const { wild, rueck, ende, rast } = schaetze, glatt = smooth(0, 1, ende);
   q.an = schaetze.laeuft || (q.an ? nah < 75 : nah < 42);
   const ziel = q.an ? 1 : 0; q.wucht += clamp(ziel - q.wucht, -dt / 6, dt / 4.5);
-  const grund = smooth(0, 1, q.wucht), w = grund * (1 - rueck) * (1 - ende);
-  // Meer: beim Aufschäumen wilder, nach dem Amrita ruhiger als zu Beginn
+  const grund = smooth(0, 1, q.wucht), w = grund * (1 - rueck) * (1 - rast);
+  // Meer: beim Aufschäumen wilder, im Ausklang des Finales löst sich der Strudel auf
   const see = grund * (1 - ende) + 0.45 * wild - 0.6 * ende;
-  if (q.wucht > 0) q.takt += dt * (Math.PI * 2 / TAKT) * (0.35 + 0.65 * grund) * (1 - rueck) * (1 - ende); else q.takt = 0;
+  if (q.wucht > 0) q.takt += dt * (Math.PI * 2 / TAKT) * (0.35 + 0.65 * grund) * (1 - rueck) * (1 - rast); else q.takt = 0;
   // Ziehen: kräftig anfangen, kurz halten, dann wechselt die Seite
   const s = Math.sin(q.takt), form = Math.sin((Math.PI / 2) * s) * 0.65 + s * 0.35;
   const versatz = -form * WEG * w; // positiv: Richtung Kopf, die Asuras ziehen. Die Devas beginnen
   q.zug = -Math.cos(q.takt) * w;
-  VU.uVersatz.value = versatz; VU.uSchlaengel.value += dt * (0.5 + 1.1 * w); VU.uAmp.value = 0.35 + 0.55 * w;
+  VU.uVersatz.value = versatz; VU.uSchlaengel.value += dt * (0.5 + 1.1 * w) * (1 - 0.92 * glatt); VU.uAmp.value = (0.35 + 0.55 * w) * (1 - 0.6 * glatt);
   drehpunkt.rotation.y = (-KOPFSEITE * versatz) / (bergR(54) + 2);
-  M.uWucht.value = see; M.uWirbel.value += dt * Math.max(0.05, 0.22 + 0.75 * see);
+  M.uGlatt.value = glatt; M.uWucht.value = see; M.uWirbel.value += dt * Math.max(0.05, 0.22 + 0.75 * see);
   schild.position.y = 0.35 * Math.sin(q.zeit * 0.5) + 0.35 * w * Math.sin(q.takt * 2); schild.rotation.z = 0.007 * w * s;
   schild.userData.kopf.rotation.x = -0.02 + 0.02 * Math.sin(q.zeit * 0.37); schild.userData.kopf.rotation.y = 0.2 + 0.04 * Math.sin(q.zeit * 0.21);
   punkt(BAHN.s1 + versatz, schlange.position);
   const k = schlange.userData.kopf; k.rotation.y = schlange.userData.gier + 0.12 * Math.sin(q.zeit * 0.4); k.rotation.x = 0.2 + 0.05 * Math.sin(q.zeit * 0.63);
   zuengeln.schritt(dt, w, k.userData.kiefer);
   kaemme.schritt(dt);
-  figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort, rueck, ende);
+  figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort, rueck, rast, schaetze);
 }
 
 let vorher = 0, laeuft = false; const messung = [];
@@ -116,7 +116,7 @@ vorbereiten().then(() => {
   addEventListener('keydown', (e) => {
     if (!st.aktiv || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'KeyR') schaetze.vonVorn();
-    const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (n) schaetze.springe(+n[1] - 1);
+    const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) schaetze.springe(+n[1] - 1);
   });
   // Haken für die Screenshot-Prüfung
   window.__welt = { THREE, schaetze, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
