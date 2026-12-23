@@ -33,7 +33,8 @@ const blickZu = (x, z, vx, vz) => Math.atan2(-(x - vx), -(z - vz));
 st.setze(START.x, START.z, blickZu(MANDARA.x, MANDARA.z, START.x, START.z) , 0.02);
 
 // Auflösung passt sich an, damit ältere Grafikchips flüssig bleiben
-let schaerfe = Math.min(devicePixelRatio || 1, 1.5);
+const VOLL = Math.min(devicePixelRatio || 1, 2); // volle Auflösung, auch auf Retina
+let schaerfe = VOLL, sperre = 0;
 function groesse() {
   renderer.setPixelRatio(schaerfe); renderer.setSize(innerWidth, innerHeight, false);
   kamera.aspect = innerWidth / innerHeight;
@@ -84,7 +85,10 @@ function bildlauf(t) {
   if (roh < 0.25) messung.push(roh);
   if (messung.length >= 80) {
     const m = messung.sort((a, b) => a - b)[40]; messung.length = 0;
-    const neu = m > 1 / 48 ? Math.max(0.6, schaerfe * 0.85) : schaerfe;
+    // Zu langsam: gröber rechnen. Läuft es danach 15 Sekunden flüssig, vorsichtig wieder schärfer
+    let neu = schaerfe;
+    if (m > 1 / 48) { neu = Math.max(Math.min(VOLL, 0.8), schaerfe * clamp(Math.sqrt(1 / 55 / m), 0.65, 0.9)); sperre = t + 15000; }
+    else if (m < 1 / 56 && t > sperre) neu = Math.min(VOLL, schaerfe * 1.12);
     if (neu !== schaerfe) { schaerfe = neu; groesse(); }
   }
 }

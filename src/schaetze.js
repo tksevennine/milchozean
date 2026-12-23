@@ -54,11 +54,14 @@ class Gestalt {
     // vier Schichten hintereinander: vorn das Bild, dahinter die dunkle Kante des Ausschnitts
     const netz = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { ...U, ...this.u }, side: THREE.DoubleSide, alphaToCoverage: true,
+      // Deckkraft der Leinwand bleibt 1. Sonst schiene am Rand der helle Seitenhintergrund durch
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
       vertexShader: `attribute float aSchicht; varying vec2 vUv; varying vec3 vW; varying float vS; ${WOELBUNG}
         void main(){ vUv=uv; vS=aSchicht; vec3 p=position; p.z+=woelbung(uv)-aSchicht*.16; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `varying vec2 vUv; varying vec3 vW; varying float vS; ${GLSL} uniform sampler2D uBild; uniform float uNass,uWasser,uBlau,uGlanz; uniform sampler2D uHals; uniform vec4 uSchale; uniform float uVoll; uniform vec3 uLicht;
-        void main(){ vec4 t=texture2D(uBild,vUv); float a=clamp((t.a-.5)/max(fwidth(t.a),.02)+.5,0.,1.); if(a<.03) discard;
+        void main(){ vec4 t=texture2D(uBild,vUv,-.6), weich=texture2D(uBild,vUv,1.3); float a=clamp((t.a-.62)/max(fwidth(t.a),.02)+.5,0.,1.); if(a<.03) discard;
           vec3 c=t.rgb/max(t.a,.02); // vormultipliziert geladen, sonst entstünden helle Ränder
+          c=clamp(c+(c-weich.rgb/max(weich.a,.02))*.35*smoothstep(.9,1.,weich.a),0.,1.); // Zeichnung nachschärfen
           float hl=dot(c,vec3(.3,.59,.11));
           vec2 e=(vUv-uSchale.xy)/uSchale.zw; float gift=smoothstep(-.02,.06,c.b-c.r)*smoothstep(1.35,1.05,length(e)); c=mix(c,vec3(.50,.40,.36)*(.8+.6*hl),gift*(1.-uVoll)); // leere Schale
           c=mix(c,mix(vec3(.09,.16,.33),vec3(.27,.41,.62),smoothstep(.2,.85,hl)),uBlau*.9*texture2D(uHals,vUv).r*smoothstep(.12,.3,hl));
@@ -69,7 +72,7 @@ class Gestalt {
           c=mix(c,mix(vec3(.93,.92,.87),vec3(.68,.78,.79),smoothstep(sch+.10,sch+.02,guss)*.7),schaum);
           if(vS>.5) c=vec3(.27,.17,.12);
           vec3 st=mix(uStimmung,vec3(1.),.62);
-          gl_FragColor=vec4(dunst(papier(c),length(cameraPosition-vW)*.45)*st,a); }`,
+          gl_FragColor=vec4(dunst(papier(c),length(cameraPosition-vW)*.25)*st,a); }`,
     }));
     this.koerper = netz; this.o.add(netz);
     // Glorie dahinter
