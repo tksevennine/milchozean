@@ -1,0 +1,103 @@
+import * as THREE from 'three';
+import { U, initPaint, DUNST } from './paint.js';
+import { rahmenBild } from './textures.js';
+import { himmel, boden3d, himalaya, baeume, bueschel } from './tal.js';
+import { terrasse, SAEULEN } from './terrasse.js';
+import { meer, Kaemme, M, wasserY } from './meer.js';
+import { mandara, bergR } from './mandara.js';
+import { kurma, KOPF } from './kurma.js';
+import { koerper, kopf, VU, BAHN, punkt } from './vasuki.js';
+import { Figuren } from './figuren.js';
+import { Steuerung } from './steuerung.js';
+import { MANDARA, START, KOPFSEITE, clamp, smooth } from './world.js';
+
+const flaeche = document.getElementById('bild'), knopf = document.getElementById('los');
+document.getElementById('rahmen').style.borderImage = `url(${rahmenBild()}) 60 round`;
+const renderer = new THREE.WebGLRenderer({ canvas: flaeche, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // Farben sind bereits sRGB
+renderer.setClearColor(DUNST);
+const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(50, 1, 0.15, 6000);
+
+initPaint();
+const wald = baeume(), berg = mandara(), schild = kurma(), drehpunkt = new THREE.Group();
+drehpunkt.position.set(MANDARA.x, 0, MANDARA.z); drehpunkt.add(berg);
+const wasser = meer(), kaemme = new Kaemme(), schlange = kopf(), figuren = new Figuren();
+szene.add(boden3d(), himalaya(), wald.gruppe, bueschel(), terrasse(), wasser, kaemme.gruppe, drehpunkt, schild, koerper(), schlange, figuren.gruppe, himmel());
+wasser.material.uniforms.uKopf.value.set(KOPF.x, KOPF.z);
+
+const st = new Steuerung(kamera, flaeche, [...wald.kreise, ...SAEULEN, ...figuren.kreise()]);
+const blickZu = (x, z, vx, vz) => Math.atan2(-(x - vx), -(z - vz));
+st.setze(START.x, START.z, blickZu(MANDARA.x, MANDARA.z, START.x, START.z) , 0.02);
+
+// Auflösung passt sich an, damit ältere Grafikchips flüssig bleiben
+let schaerfe = Math.min(devicePixelRatio || 1, 1.5);
+function groesse() {
+  renderer.setPixelRatio(schaerfe); renderer.setSize(innerWidth, innerHeight, false);
+  kamera.aspect = innerWidth / innerHeight;
+  // im Hochformat das Sichtfeld weiten, sonst sähe man nur einen Streifen
+  kamera.fov = kamera.aspect < 1 ? Math.min(72, 50 / Math.sqrt(kamera.aspect)) : 50; kamera.updateProjectionMatrix();
+  renderer.getDrawingBufferSize(U.uAufl.value); U.uStrich.value = clamp(U.uAufl.value.y / 620, 1, 2.6);
+}
+addEventListener('resize', groesse); groesse();
+
+const q = { zeit: 0, wucht: 0, takt: 0, an: false, zug: 0 };
+const TAKT = 9.5, WEG = 7;
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+function welt(dt, sofort) {
+  q.zeit += dt; U.uZeit.value = q.zeit;
+  // Nähe: Terrasse und Landzungen. Hysterese, damit es am Rand nicht flackert
+  const nah = Math.min(Math.hypot(st.pos.x, st.pos.z + 95), Math.hypot(Math.abs(st.pos.x) - 60, st.pos.z + 185) - 25);
+  q.an = q.an ? nah < 75 : nah < 42;
+  const ziel = q.an ? 1 : 0; q.wucht += clamp(ziel - q.wucht, -dt / 6, dt / 4.5);
+  const w = smooth(0, 1, q.wucht);
+  if (q.wucht > 0) q.takt += dt * (Math.PI * 2 / TAKT) * (0.35 + 0.65 * w); else q.takt = 0;
+  // Ziehen: kräftig anfangen, kurz halten, dann wechselt die Seite
+  const s = Math.sin(q.takt), form = Math.sin((Math.PI / 2) * s) * 0.65 + s * 0.35;
+  const versatz = -form * WEG * w; // positiv: Richtung Kopf, die Asuras ziehen. Die Devas beginnen
+  q.zug = -Math.cos(q.takt) * w;
+  VU.uVersatz.value = versatz; VU.uSchlaengel.value += dt * (0.5 + 1.1 * w); VU.uAmp.value = 0.35 + 0.55 * w;
+  drehpunkt.rotation.y = (-KOPFSEITE * -1 * versatz) / (bergR(54) + 2) * -1;
+  M.uWucht.value = w; M.uWirbel.value += dt * (0.22 + 0.75 * w);
+  schild.position.y = 0.35 * Math.sin(q.zeit * 0.5) + 0.35 * w * Math.sin(q.takt * 2); schild.rotation.z = 0.007 * w * s;
+  schild.userData.kopf.rotation.x = -0.02 + 0.02 * Math.sin(q.zeit * 0.37); schild.userData.kopf.rotation.y = 0.2 + 0.04 * Math.sin(q.zeit * 0.21);
+  punkt(BAHN.s1 + versatz, schlange.position);
+  const k = schlange.userData.kopf; k.rotation.y = schlange.userData.gier + 0.12 * Math.sin(q.zeit * 0.4); k.rotation.x = 0.2 + 0.05 * Math.sin(q.zeit * 0.63);
+  kaemme.schritt(dt);
+  figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort);
+}
+
+let vorher = 0, laeuft = false; const messung = [];
+function bildlauf(t) {
+  if (!laeuft) return;
+  requestAnimationFrame(bildlauf);
+  const roh = (t - vorher) / 1000; vorher = t; const dt = clamp(roh, 0, 0.05);
+  st.schritt(dt); welt(dt); renderer.render(szene, kamera);
+  if (roh < 0.25) messung.push(roh);
+  if (messung.length >= 80) {
+    const m = messung.sort((a, b) => a - b)[40]; messung.length = 0;
+    const neu = m > 1 / 48 ? Math.max(0.6, schaerfe * 0.85) : schaerfe;
+    if (neu !== schaerfe) { schaerfe = neu; groesse(); }
+  }
+}
+
+async function vorbereiten() {
+  welt(0, true);
+  await renderer.compileAsync(szene, kamera);
+  // Einmal alles ungeklippt zeichnen: lädt Geometrien und Texturen vorab in die Grafikkarte
+  const ziel = new THREE.WebGLRenderTarget(64, 64), merk = [];
+  szene.traverse((o) => { if (o.isMesh) { merk.push([o, o.frustumCulled]); o.frustumCulled = false; } });
+  renderer.setRenderTarget(ziel); renderer.render(szene, kamera); renderer.setRenderTarget(null); ziel.dispose();
+  for (const [o, f] of merk) o.frustumCulled = f;
+  renderer.render(szene, kamera);
+}
+vorbereiten().then(() => {
+  knopf.disabled = false; knopf.textContent = 'Das Tal betreten';
+  const los = () => {
+    if (laeuft) return;
+    document.getElementById('start').classList.add('weg'); knopf.blur(); st.aktiv = true; if (!matchMedia('(pointer: coarse)').matches) st.fange();
+    laeuft = true; vorher = performance.now(); requestAnimationFrame(bildlauf);
+  };
+  knopf.addEventListener('click', los);
+  // Haken für die Screenshot-Prüfung
+  window.__welt = { THREE, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
+});

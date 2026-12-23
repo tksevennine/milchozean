@@ -1,0 +1,34 @@
+// Screenshots fester Blickpunkte: node scripts/shots.mjs [name,name] [--zeit=20]
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { createServer } from 'vite';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+// x, z, Gier°, Nick°, Augenhöhe (leer = zu Fuß), Vorlauf in s
+const B = {
+  start: [46, 128, 6, 1, , 0], terrasse: [0, -93, 0, 3, , 14], terrasse2: [0, -93, 0, 3, , 18.6], chhatri: [16, -58, 22, 4, , 0], ghat: [-24, -120, -122, 6, 3, 0],
+  strudel: [0, -200, 0, -14, 70, 14], kurma: [22, -235, 9, -2, 17, 14], berg: [30, -240, 13, 8, 50, 14], krone: [20, -310, 18, 5, 88, 0], wickel: [26, -290, 18, 0, 58, 14],
+  kopf: [-52, -140, 34, 9, , 14], asuras: [-46, -160, 14, 5, , 16.5], devas: [50, -158, -8, 5, , 14], devasnah: [52, -178, -5, 4, , 14],
+  west: [0, 20, 90, 3, , 0], sued: [0, 20, 180, 4, , 0], ost: [0, 20, -90, 3, , 0], oben: [0, 60, 0, -30, 190, 0],
+};
+const arg = process.argv.slice(2), nur = arg.find((a) => !a.startsWith('--'))?.split(',') ?? Object.keys(B);
+const W = +(arg.find((a) => a.startsWith('--b='))?.slice(4) ?? 1280), H = Math.round((W * 9) / 16);
+mkdirSync('shots', { recursive: true });
+const s = await createServer({ server: { port: 5199 }, logLevel: 'error' }); await s.listen();
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: W, height: H } });
+p.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(m.type(), m.text().slice(0, 1800)));
+p.on('pageerror', (e) => console.log('FEHLER', e.stack));
+const t0 = Date.now(); await p.goto('http://localhost:5199/'); await p.waitForFunction(() => window.__welt, null, { timeout: 120000 }); console.log('bereit nach', Date.now() - t0, 'ms');
+await p.addStyleTag({ content: '#start{display:none!important}' });
+for (const n of nur) {
+  const info = await p.evaluate(([x, z, g, k, h, v]) => {
+    const w = window.__welt; w.st.setze(x, z, (g * Math.PI) / 180, (k * Math.PI) / 180, h ?? undefined);
+    w.q.takt = 0; w.q.wucht = v ? 1 : 0; const p = w.st.pos.clone(); if (v) w.st.pos.set(0, 0, -95);
+    w.welt(0, true); for (let t = 0; t < v; t += 0.05) w.welt(0.05); w.st.pos.copy(p); w.zeige();
+    return w.renderer.info.render.calls + ' Aufrufe, ' + w.renderer.info.render.triangles + ' Dreiecke';
+  }, B[n]);
+  await p.evaluate(() => new Promise((r) => { window.__welt.zeige(); requestAnimationFrame(r); }));
+  await p.screenshot({ path: `shots/${n}.png` }); console.log(n, info);
+}
+await b.close(); await s.close(); process.exit(0);
