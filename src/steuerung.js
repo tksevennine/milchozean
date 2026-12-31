@@ -1,6 +1,6 @@
 // Gehen, Umsehen, Rennen, Touch, Freiflug. Grenzen bremsen weich ab.
 import * as THREE from 'three';
-import { boden, gelaende, grenze, meerY, smooth, clamp, TERRASSE as T } from './world.js';
+import { boden, gelaende, grenze, meerY, smooth, clamp, TERRASSE as T, YAMA } from './world.js';
 
 export class Steuerung {
   constructor(kamera, flaeche, kreise) {
@@ -77,6 +77,7 @@ export class Steuerung {
       const cn = Math.cos(this.nick);
       this.pos.x += this.v.x * dt * cn; this.pos.z += this.v.z * dt * cn;
       this.y += (-vz * Math.sin(this.nick) + an('Space', 'KeyE') - an('KeyC', 'KeyQ')) * tempo * dt;
+      if (this.pos.x > YAMA.ab) { const Y = YAMA; this.pos.x = clamp(this.pos.x, Y.x - 60, Y.x + 60); this.pos.z = clamp(this.pos.z, Y.z - 45, Y.z + 75); this.y = clamp(this.y, Y.y + 0.6, Y.y + 45); } else if (this.pos.x > 3000) this.pos.x = 3000;
       return this.richte();
     }
     let dx = this.v.x * dt, dz = this.v.z * dt;

@@ -166,3 +166,5 @@ export class GaneshaSzene {
     this.stimmung.copy(EINS).lerp(DUNKEL, d * 0.85).lerp(ZORN, z * 0.8).lerp(SEGEN, gott);
   }
 }
+
+export { schein, spur, wert };

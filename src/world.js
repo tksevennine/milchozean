@@ -10,6 +10,10 @@ export const KURU = { x: 0, z: 455, halb: 34, blick: 357, huegel: { x: -5.5, z: 
 // Parvatis Palast am Fuß des Kailash: Terrasse hinter einem Sattel in den westlichen Hügeln. Die Türschwelle liegt bei (x, z), die Front zeigt nach Osten.
 export const KAIL = { x: -345, z: 48, y: 26 };
 
+// Yamas Haus (Katha Upanishad): eine eigene Welt weit abseits, erreichbar durch das Tor im Tal. Die Türschwelle liegt bei (x, z), Front nach Süden
+export const YAMA = { x: 5000, z: 5000, y: 2, ab: 4000, tor: 52, talTor: { x: 14, z: 150 } };
+export const TERRASSE_Y = 1.05, FLUSS = { von: 31, bis: 43 };
+
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -58,8 +62,18 @@ const wegY = (z) => (z < 350 ? mix(3, 23, smooth(178, 335, z)) : mix(23, 2.4, sm
 export const wegZ = (x) => KAIL.z + 80 * smooth(-70, 46, x);
 const wegWY = (x) => mix(3, KAIL.y, smooth(165, 292, -x));
 
+// Boden in Yamas Welt, örtliches Maß: Terrasse vor dem Haus mit drei Stufen, gewölbte Brücke über den Fluss Vaitarani
+export function yamaBoden(x, z) {
+  if (z < 7.8) return Math.abs(x) > 18.5 ? 0 : TERRASSE_Y * Math.max(0, 1 - Math.ceil(Math.max(0, z - 6) / 0.6) / 3);
+  const u = (z - 37) / 7.6; if (Math.abs(x) < 2.6 && Math.abs(u) < 1) return 1.5 * (1 - u * u);
+  return 0;
+}
+const kasten = (x, z, b, z0, z1, w = 5) => Math.max(smooth(b - w, b, Math.abs(x)), 1 - smooth(z0, z0 + w, z), smooth(z1 - w, z1, z));
+const yamaGrenze = (x, z) => Math.min(kasten(x, z, 19, 8, 33.5, 4), kasten(x, z, 1.9, 24, 52, 0.7), kasten(x, z, 12, 41, 56, 4));
+
 // Widerstand der Hügel, 0 frei bis 1 fest. Frei sind Tal, Passweg und das Feld zwischen den Heeren
 export function grenze(x, z) {
+  if (x > YAMA.ab) return yamaGrenze(x - YAMA.x, z - YAMA.z);
   const tal = smooth(3, 34, hangAbstand(x, z));
   if (tal === 0) return tal;
   if (x < -130 && z < 150) {
@@ -79,6 +93,7 @@ export function treppeY(z) {
 }
 
 export function gelaende(x, z) {
+  if (x > YAMA.ab) return YAMA.y + yamaBoden(x - YAMA.x, z - YAMA.z);
   const s = z - uferZ(x);
   let h = s > 0 ? 2.1 * (1 - Math.exp(-s / 9)) : Math.max(-7, s * 0.14);
   h += smooth(20, 70, s) * (0.6 + 2.2 * fbm(x * 0.013 + 4, z * 0.013));

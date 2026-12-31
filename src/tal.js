@@ -1,6 +1,6 @@
 // Tal: Boden, Hügel, Himalaya, Himmel, Bäume, Grasbüschel
 import * as THREE from 'three';
-import { gelaende, hangAbstand, uferZ, rng, mix, fbm, noise, smooth, START, MANDARA, wegX, wegZ } from './world.js';
+import { gelaende, hangAbstand, uferZ, rng, mix, fbm, noise, smooth, START, MANDARA, wegX, wegZ, YAMA } from './world.js';
 import { malfarbe, tusche, schar, bild, GLSL, U, DUNST } from './paint.js';
 import { V, farbe, kontur, teil, verbinde } from './geo.js';
 import { laub } from './textures.js';
@@ -163,7 +163,7 @@ export function baeume() {
   const setz = (x, z, typ, g) => {
     if (!frei(x, z) || kreise.some((k) => Math.hypot(k.x - x, k.z - z) < (typ === 3 ? 3.4 : 6.6))) return;
     kreise.push({ x, z, r: typ === 3 ? 0.9 : 0.8 });
-    const aus = (z > 150 && Math.abs(x - wegX(z)) < 13) || (x < 34 && Math.abs(z - wegZ(x)) < (x < -140 ? 11 : 6)); if (aus) kreise.at(-1).aus = true; // der Passweg bleibt frei, die übrigen Bäume stehen wie zuvor
+    const aus = (z > 150 && Math.abs(x - wegX(z)) < 13) || (x < 34 && Math.abs(z - wegZ(x)) < (x < -140 ? 11 : 6)) || Math.hypot(x - YAMA.talTor.x - 5, z - YAMA.talTor.z + 3) < 12; if (aus) kreise.at(-1).aus = true; // der Passweg bleibt frei, die übrigen Bäume stehen wie zuvor
     const m = new THREE.Matrix4().compose(V(x, gelaende(x, z) - 0.25, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r() * 6.28), V(g, g * (0.92 + r() * 0.2), g));
     if (!aus) sorten[typ].push(m);
   };

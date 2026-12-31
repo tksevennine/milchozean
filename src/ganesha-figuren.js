@@ -248,3 +248,5 @@ export function elefant() {
   const k = new Sammler(); elefantenkopf(k); const kg = k.fertig(); kg.scale(3.9, 3.9, 3.9); kontur(kg); f.kopf = new THREE.Group(); f.kopf.position.set(0, 2.25, 1.35); f.haenge(f.kopf, kg, [0, 2, 0]); f.k.add(f.kopf);
   f.hoch = 0; return f;
 }
+
+export { armteil, spiegel, fuss, kopfAn, FAUST, SANFT };

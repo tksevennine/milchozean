@@ -13,7 +13,8 @@ import { Figuren } from './figuren.js';
 import { Steuerung } from './steuerung.js';
 import { Kurukshetra } from './kurukshetra.js';
 import { GaneshaSzene } from './ganesha.js';
-import { MANDARA, START, KOPFSEITE, KURU, KAIL, clamp, smooth } from './world.js';
+import { YamaSzene } from './yama.js';
+import { MANDARA, START, KOPFSEITE, KURU, KAIL, YAMA, clamp, smooth } from './world.js';
 
 const flaeche = document.getElementById('bild'), knopf = document.getElementById('los');
 document.getElementById('rahmen').style.borderImage = `url(${rahmenBild()}) 60 round`;
@@ -31,9 +32,10 @@ szene.add(boden3d(), berge, wald.gruppe, bueschel(), terrasse(), wasser, kaemme.
 const schaetze = new Schaetze(kamera, figuren); szene.add(schaetze.gruppe);
 const kuru = new Kurukshetra(); szene.add(kuru.gruppe);
 const gan = new GaneshaSzene(); szene.add(gan.gruppe, gan.berg);
+const yama = new YamaSzene(); szene.add(yama.talTor, yama.talFeuer); // Yamas Welt ist eine eigene Szene, im Tal steht nur das Tor
 wasser.material.uniforms.uKopf.value.set(KOPF.x, KOPF.z);
 
-const st = new Steuerung(kamera, flaeche, [...wald.kreise, ...SAEULEN, ...figuren.kreise(), ...kuru.kreise()]);
+const st = new Steuerung(kamera, flaeche, [...wald.kreise, ...SAEULEN, ...figuren.kreise(), ...kuru.kreise(), ...yama.kreise()]);
 const blickZu = (x, z, vx, vz) => Math.atan2(-(x - vx), -(z - vz));
 st.setze(START.x, START.z, blickZu(MANDARA.x, MANDARA.z, START.x, START.z) , 0.02);
 
@@ -55,6 +57,13 @@ const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 const ABEND = new THREE.Vector3(1.05, 0.985, 0.9), STAUB = new THREE.Color('#dcc39a'), SONNE = U.uSonne.value.clone(), SONNE_FELD = new THREE.Vector3(0.1, 0.6, -0.72); let warSued = false, warWest = false;
 function welt(dt, sofort) {
   q.zeit += dt; U.uZeit.value = q.zeit;
+  if (st.aktiv) yama.durchsTor(st);
+  const drueben = st.pos.x > YAMA.ab;
+  if (drueben !== yama.drin) { // Weltenwechsel: Die Tafel gehört dann der anderen Seite
+    yama.drin = drueben; document.getElementById('tafel').classList.remove('da'); yama.auf = null;
+    if (!drueben) { yama.verlasse(); schaetze.tafelNr = -1; kuru.auf = gan.auf = null; }
+  }
+  if (drueben) return yama.schritt(dt, q.zeit, kamera, st.aktiv);
   // Nähe: Terrasse und Landzungen. Hysterese, damit es am Rand nicht flackert
   const nah = Math.min(Math.hypot(st.pos.x, st.pos.z + 95), Math.hypot(Math.abs(st.pos.x) - 60, st.pos.z + 185) - 25);
   const terr = Math.abs(st.pos.x) < 5 && st.pos.z < -82 && st.pos.z > -114;
@@ -66,6 +75,7 @@ function welt(dt, sofort) {
   else if (!suedlich) { if (warSued) { kuru.zeige(null); schaetze.tafelNr = -1; } schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht); }
   else if (!warSued) document.getElementById('tafel').classList.remove('da');
   warSued = suedlich; warWest = westlich; gan.schritt(dt, q.zeit, kamera, westlich && st.aktiv); kuru.schritt(dt, q.zeit, kamera, suedlich && st.aktiv);
+  if (!suedlich && !westlich && schaetze.tafelNr < 0) yama.zeige(st.aktiv ? yama.amTor(st.pos) : null); else yama.auf = null;
   U.uStimmung.value.copy(schaetze.stimmung).lerp(ABEND, kuru.tiefe); if (gan.tiefe > 0) U.uStimmung.value.multiply(tmpA.set(1, 1, 1).lerp(gan.stimmung, gan.tiefe)); U.uDunst.value.set(DUNST).lerp(STAUB, kuru.tiefe);
   U.uSonne.value.copy(SONNE).lerp(SONNE_FELD, kuru.tiefe).normalize(); // auf dem Feld kommt das Mallicht von vorn, damit Gesichter lesbar bleiben
   berge.scale.y = 1 - 0.36 * kuru.tiefe; berge.children.forEach((b, i) => (b.material.uniforms.uFern.value = [0.6, 0.75][i] * (1 - 0.48 * kuru.tiefe)));
@@ -93,12 +103,13 @@ function welt(dt, sofort) {
   if (!suedlich || sofort) figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort, rueck, rast, schaetze);
 }
 
+const male = () => renderer.render(yama.drin ? yama.szene : szene, kamera);
 let vorher = 0, laeuft = false; const messung = [];
 function bildlauf(t) {
   if (!laeuft) return;
   requestAnimationFrame(bildlauf);
   const roh = (t - vorher) / 1000; vorher = t; const dt = clamp(roh, 0, 0.05);
-  st.schritt(dt); welt(dt); renderer.render(szene, kamera);
+  st.schritt(dt); welt(dt); male();
   if (roh < 0.25) messung.push(roh);
   if (messung.length >= 80) {
     const m = messung.sort((a, b) => a - b)[40]; messung.length = 0;
@@ -115,10 +126,10 @@ async function vorbereiten() {
   welt(0, true);
   // Einmal alles ungeklippt und mit den noch verborgenen Schätzen zeichnen: lädt Geometrien und Texturen vorab in die Grafikkarte
   const ziel = new THREE.WebGLRenderTarget(64, 64), merk = [];
-  szene.traverse((o) => { if (o.isMesh) { merk.push([o, o.frustumCulled]); o.frustumCulled = false; } });
-  for (const g of [schaetze.gruppe, kuru.gruppe, gan.gruppe]) g.traverse((o) => { if (!o.visible) { merk.push([o, o.frustumCulled, 1]); o.visible = true; } });
-  await renderer.compileAsync(szene, kamera);
-  renderer.setRenderTarget(ziel); renderer.render(szene, kamera); renderer.setRenderTarget(null); ziel.dispose();
+  for (const s of [szene, yama.szene]) s.traverse((o) => { if (o.isMesh) { merk.push([o, o.frustumCulled]); o.frustumCulled = false; } });
+  for (const g of [schaetze.gruppe, kuru.gruppe, gan.gruppe, yama.ort]) g.traverse((o) => { if (!o.visible) { merk.push([o, o.frustumCulled, 1]); o.visible = true; } });
+  await renderer.compileAsync(szene, kamera); await renderer.compileAsync(yama.szene, kamera);
+  renderer.setRenderTarget(ziel); renderer.render(szene, kamera); renderer.render(yama.szene, kamera); renderer.setRenderTarget(null); ziel.dispose();
   for (const [o, f, aus] of merk) { o.frustumCulled = f; if (aus) o.visible = false; }
   renderer.render(szene, kamera);
 }
@@ -133,10 +144,14 @@ vorbereiten().then(() => {
   const knopf2 = document.getElementById('los2'); knopf2.hidden = false; knopf2.addEventListener('click', () => { zumFeld(); los(); });
   const zumPalast = () => { st.setze(KAIL.x + 24, KAIL.z, Math.PI / 2, 0.045); gan.vonVorn(); };
   const knopf3 = document.getElementById('los3'); knopf3.hidden = false; knopf3.addEventListener('click', () => { zumPalast(); los(); });
+  const zuYama = () => yama.hin(st);
+  const knopf5 = document.getElementById('los5'); knopf5.hidden = false; knopf5.addEventListener('click', () => { zuYama(); los(); });
   knopf.addEventListener('click', los);
   addEventListener('keydown', (e) => {
     if (!st.aktiv || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.code === 'KeyR') { if (st.pos.z > 200) kuru.vonVorn(); else if (st.pos.x < -190) gan.vonVorn(); else schaetze.vonVorn(); }
+    if (e.code === 'KeyR') { if (yama.drin) yama.vonVorn(); else if (st.pos.z > 200) kuru.vonVorn(); else if (st.pos.x < -190) gan.vonVorn(); else schaetze.vonVorn(); }
+    if (e.key.toLowerCase() === 'y') zuYama(); // e.key, damit es auf deutscher Tastatur die Taste Y ist
+    if (e.code === 'KeyN' && yama.drin) yama.weiter();
     if (/^(?:Digit|Numpad)8$/.test(e.code)) zumPalast();
     if (/^(?:Digit|Numpad)9$/.test(e.code)) { if (st.pos.x > -285 || st.pos.z > 200) zumPalast(); else gan.weiter(); }
     if (/^(?:Digit|Numpad)6$/.test(e.code)) zumFeld();
@@ -144,5 +159,5 @@ vorbereiten().then(() => {
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) schaetze.springe(+n[1] - 1);
   });
   // Haken für die Screenshot-Prüfung
-  window.__welt = { THREE, U, schaetze, kuru, gan, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
+  window.__welt = { THREE, U, schaetze, kuru, gan, yama, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: male, schaerfe: () => schaerfe, M, VU, wasserY };
 });
