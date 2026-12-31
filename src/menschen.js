@@ -8,7 +8,7 @@ const G = (x, m, s) => Math.exp(-(((x - m) / s) ** 2));
 const GOLD = '#c79d49', GOLD2 = '#d9b768';
 
 // Kopf: verformte Kugel mit Nase, Lippen, Kinn; das Gesicht wird von vorn aufgemalt
-function kopfnetz() {
+export function kopfnetz() {
   const g = new THREE.SphereGeometry(1, 72, 56), p = g.attributes.position, uv = g.attributes.uv, v = V();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i); const { x, y, z } = v, vorn = Math.max(0, z);
@@ -28,7 +28,7 @@ function kopfnetz() {
   g.computeVertexNormals(); farbe(g, '#fff'); return kontur(g);
 }
 
-function gesicht({ haut, dunkel, lippe, iris, bart, tilak, senk = 0 }) {
+export function gesicht({ haut, dunkel, lippe, iris, bart, tilak, senk = 0 }) {
   const c = document.createElement('canvas'), S = 1024; c.width = c.height = S; const g = c.getContext('2d');
   // Einheit Meter, Ursprung Kopfmitte
   g.fillStyle = haut; g.fillRect(0, 0, S, S); g.translate(S / 2, S / 2); g.scale(S / 0.18, -S / 0.25); g.lineCap = g.lineJoin = 'round';
@@ -53,11 +53,14 @@ function gesicht({ haut, dunkel, lippe, iris, bart, tilak, senk = 0 }) {
   zug([-0.0192, -0.0466, -0.009, -0.0515, 0, -0.0493, 0.009, -0.0515, 0.0192, -0.0466], 0.0011, '#5a221c'); fleck(0, -0.0665, 0.009, dunkel, 0.45); fleck(0, -0.0555, 0.006, '#f3d3b8', 0.3);
   if (bart) { for (const s of [-1, 1]) zug([s * 0.0015, -0.0385, s * 0.012, -0.0365, s * 0.021, -0.0415, s * 0.026, -0.0395, s * 0.028, -0.035], 0.0032, '#241815'); }
   if (tilak === 'vishnu') { for (const s of [-1, 1]) zug([0, 0.0235, s * 0.0062, 0.026, s * 0.0068, 0.058], 0.0022, '#e6cf86'); zug([0, 0.03, 0, 0.04, 0, 0.056], 0.0022, '#a8402f'); }
+  else if (tilak === 'shiva') { for (const y of [0.034, 0.042, 0.05]) zug([-0.03, y - 0.002, 0, y + 0.004, 0.03, y - 0.002], 0.003, '#eee6d2'); // Aschestreifen und drittes Auge
+    g.beginPath(); g.ellipse(0, 0.043, 0.0052, 0.0125, 0, 0, 7); g.fillStyle = '#f1e8d3'; g.fill(); g.lineWidth = 0.0013; g.strokeStyle = '#3a251e'; g.stroke(); g.beginPath(); g.arc(0, 0.043, 0.0036, 0, 7); g.fillStyle = '#7a2f22'; g.fill(); }
+  else if (tilak === 'punkt') { g.beginPath(); g.arc(0, 0.033, 0.0052, 0, 7); g.fillStyle = '#a8301f'; g.fill(); }
   else zug([0, 0.028, 0, 0.038, 0, 0.05], 0.0036, '#a8402f');
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
 }
 
-function hand(s, m, haut, { finger = [0.1, 0.1, 0.1, 0.1], daumen = 0.5, gold = GOLD } = {}) {
+export function hand(s, m, haut, { finger = [0.1, 0.1, 0.1, 0.1], daumen = 0.5, gold = GOLD } = {}) {
   // Ursprung Handgelenk, Finger nach +y, Handfläche nach +z; finger: Beugung in rad je Glied
   s.gruppe(m, () => {
     s.R([[0, -0.03, 0, 0.026, 0.02], [0, 0.02, 0, 0.03, 0.019], [0, 0.06, 0.002, 0.04, 0.0165], [0, 0.092, 0.002, 0.037, 0.0135], [0, 0.1, 0.002, 0.02, 0.007]], haut, { seg: 12, n: 3, seite: [1, 0, 0] });
@@ -71,9 +74,9 @@ function hand(s, m, haut, { finger = [0.1, 0.1, 0.1, 0.1], daumen = 0.5, gold = 
   });
 }
 // Lage der Hand: Handgelenk, Fingerrichtung, Handflächenrichtung
-const handlage = (p, fin, fl) => { const y = V(...fin).normalize(), z = V(...fl).addScaledVector(y, -V(...fl).dot(y)).normalize(), x = V().crossVectors(y, z); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(V(...p)); };
+export const handlage = (p, fin, fl) => { const y = V(...fin).normalize(), z = V(...fl).addScaledVector(y, -V(...fl).dot(y)).normalize(), x = V().crossVectors(y, z); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(V(...p)); };
 
-function arm(s, schulter, ell, hg, haut, dick = 1) {
+export function arm(s, schulter, ell, hg, haut, dick = 1) {
   const m = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), vek = V(...ell).sub(V(...schulter));
   s.R([[...m(schulter, ell, -0.2), 0.012, 0.012], [...m(schulter, ell, -0.13), 0.042 * dick, 0.044], [...schulter, 0.061 * dick, 0.063], [...m(schulter, ell, 0.45), 0.05 * dick, 0.052], [...m(schulter, ell, 0.9), 0.038, 0.038], [...m(ell, hg, 0.12), 0.041, 0.041], [...m(ell, hg, 0.4), 0.038, 0.038], [...m(ell, hg, 0.85), 0.026, 0.024], [...hg, 0.025, 0.021]], haut, { seg: 12, n: 4 });
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), vek.normalize()), e = new THREE.Euler().setFromQuaternion(q), p = m(schulter, ell, 0.48);
@@ -83,27 +86,27 @@ function arm(s, schulter, ell, hg, haut, dick = 1) {
 }
 
 // Oberkörper bis Hals, sitzend; leicht vorgebeugt über vor
-function rumpf(s, haut, vor) {
+export function rumpf(s, haut, vor) {
   const z = (y) => vor * y * y;
   s.R([[0, 0.02, 0, 0.16, 0.115], [0, 0.12, z(0.12), 0.142, 0.1], [0, 0.23, z(0.23), 0.13, 0.092], [0, 0.35, z(0.35), 0.158, 0.106], [0, 0.45, z(0.45), 0.178, 0.112], [0, 0.525, z(0.52), 0.165, 0.088], [0, 0.565, z(0.56), 0.095, 0.066], [0, 0.6, z(0.6), 0.058, 0.055], [0, 0.67, z(0.65), 0.049, 0.052], [0, 0.71, z(0.68), 0.049, 0.053], [0, 0.76, z(0.7) + 0.004, 0.04, 0.045]], haut, { seg: 22, n: 5, seite: [1, 0, 0] });
   for (const x of [-1, 1]) s.K(kugel(14, 10), haut, [x * 0.068, 0.4, z(0.4) + 0.071], [0.15, x * 0.25, 0], [0.072, 0.056, 0.04]);
   s.K(kugel(6, 4), '#6d4a3c', [0, 0.17, z(0.17) + 0.097], undefined, [0.007, 0.009, 0.004]);
   return z;
 }
-const perlen = (s, kurve, n, r, f) => { for (let i = 0; i < n; i++) { const p = kurve.getPointAt(i / (n - 1)); s.K(kugel(7, 5), typeof f === 'function' ? f(i) : f, p.toArray(), undefined, [r, r, r]); } };
+export const perlen = (s, kurve, n, r, f) => { for (let i = 0; i < n; i++) { const p = kurve.getPointAt(i / (n - 1)); s.K(kugel(7, 5), typeof f === 'function' ? f(i) : f, p.toArray(), undefined, [r, r, r]); } };
 // Kette um den Hals, die vorn bis y tief hängt
-const kette = (z, breit, y, aus) => new THREE.CatmullRomCurve3([V(0, 0.6, z(0.6) - 0.062), V(-breit * 0.75, 0.575, z(0.56) - 0.02), V(-breit, 0.5, z(0.5) + aus * 0.82), V(-breit * 0.62, (0.5 + y) / 2 - 0.02, z(0.4) + aus * 1.12), V(0, y, z(y) + aus * 1.14), V(breit * 0.62, (0.5 + y) / 2 - 0.02, z(0.4) + aus * 1.12), V(breit, 0.5, z(0.5) + aus * 0.82), V(breit * 0.75, 0.575, z(0.56) - 0.02)], true);
+export const kette = (z, breit, y, aus) => new THREE.CatmullRomCurve3([V(0, 0.6, z(0.6) - 0.062), V(-breit * 0.75, 0.575, z(0.56) - 0.02), V(-breit, 0.5, z(0.5) + aus * 0.82), V(-breit * 0.62, (0.5 + y) / 2 - 0.02, z(0.4) + aus * 1.12), V(0, y, z(y) + aus * 1.14), V(breit * 0.62, (0.5 + y) / 2 - 0.02, z(0.4) + aus * 1.12), V(breit, 0.5, z(0.5) + aus * 0.82), V(breit * 0.75, 0.575, z(0.56) - 0.02)], true);
 
-function haare(s, z0, lang) {
+export function haare(s, z0, lang, zurueck = 0) { // zurueck: Haaransatz höher, Stirn frei
   const h = '#231a1a', y = 0.83;
-  s.K(kugel(22, 16), h, [0, y + 0.018, z0 - 0.017], [-0.32, 0, 0], [0.0835, 0.112, 0.101]);
+  s.K(kugel(22, 16), h, [0, y + 0.018, z0 - 0.017 - zurueck], [-0.32, 0, 0], [0.0835, 0.112, 0.101]);
   for (let i = 0; i < lang; i++) {
     const t = (i / (lang - 1)) * 2 - 1, x = t * 0.09, hin = -0.1 + 0.075 * t * t;
     s.R([[x * 0.8, y + 0.03, z0 + hin * 0.75, 0.024, 0.024], [x * 1.05, y - 0.08, z0 + hin, 0.028, 0.026], [x * 1.4 + 0.012 * Math.sin(i * 2), y - 0.16, z0 + hin - 0.03, 0.03, 0.022], [x * 1.6 - 0.012 * Math.sin(i * 2), y - 0.24, z0 + hin - 0.036, 0.025, 0.02], [x * 1.65 + 0.014, y - 0.31 + 0.02 * Math.cos(i * 3), z0 + hin - 0.012, 0.005, 0.005]], h, { seg: 8, n: 4, seite: [1, 0, 0] }, (p) => Math.max(0, y - 0.12 - p.y) * 0.25);
   }
   for (const a of [-1, 1]) s.R([[a * 0.075, y + 0.03, z0 + 0.024, 0.011, 0.014], [a * 0.084, y - 0.04, z0 + 0.03, 0.01, 0.012], [a * 0.08, y - 0.1, z0 + 0.035, 0.008, 0.009], [a * 0.088, y - 0.135, z0 + 0.043, 0.003, 0.003]], h, { seg: 7, n: 4 });
 }
-function ohrschmuck(s, z0) { for (const a of [-1, 1]) { s.K(kugel(9, 7), GOLD2, [a * 0.081, 0.795, z0 + 0.004], undefined, [0.01, 0.012, 0.012]); s.K(ring(0.02, 0.0062, 6, 16), GOLD, [a * 0.085, 0.768, z0 + 0.006], [0, 1.25, 0]); s.K(kugel(7, 5), '#a8402f', [a * 0.085, 0.746, z0 + 0.006], undefined, [0.007, 0.01, 0.007]); } }
+export function ohrschmuck(s, z0) { for (const a of [-1, 1]) { s.K(kugel(9, 7), GOLD2, [a * 0.081, 0.795, z0 + 0.004], undefined, [0.01, 0.012, 0.012]); s.K(ring(0.02, 0.0062, 6, 16), GOLD, [a * 0.085, 0.768, z0 + 0.006], [0, 1.25, 0]); s.K(kugel(7, 5), '#a8402f', [a * 0.085, 0.746, z0 + 0.006], undefined, [0.007, 0.01, 0.007]); } }
 
 function figur(teile, kopfteile, kz, farben) {
   const gr = new THREE.Group(), mat = malfarbe({ vert: WIND }), linie = tusche({ vert: WIND, dicke: 0.8 });

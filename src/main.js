@@ -12,7 +12,8 @@ import { Schaetze } from './schaetze.js';
 import { Figuren } from './figuren.js';
 import { Steuerung } from './steuerung.js';
 import { Kurukshetra } from './kurukshetra.js';
-import { MANDARA, START, KOPFSEITE, KURU, clamp, smooth } from './world.js';
+import { GaneshaSzene } from './ganesha.js';
+import { MANDARA, START, KOPFSEITE, KURU, KAIL, clamp, smooth } from './world.js';
 
 const flaeche = document.getElementById('bild'), knopf = document.getElementById('los');
 document.getElementById('rahmen').style.borderImage = `url(${rahmenBild()}) 60 round`;
@@ -29,6 +30,7 @@ const berge = himalaya();
 szene.add(boden3d(), berge, wald.gruppe, bueschel(), terrasse(), wasser, kaemme.gruppe, drehpunkt, schild, koerper(), schlange, figuren.gruppe, himmel());
 const schaetze = new Schaetze(kamera, figuren); szene.add(schaetze.gruppe);
 const kuru = new Kurukshetra(); szene.add(kuru.gruppe);
+const gan = new GaneshaSzene(); szene.add(gan.gruppe, gan.berg);
 wasser.material.uniforms.uKopf.value.set(KOPF.x, KOPF.z);
 
 const st = new Steuerung(kamera, flaeche, [...wald.kreise, ...SAEULEN, ...figuren.kreise(), ...kuru.kreise()]);
@@ -50,7 +52,7 @@ addEventListener('resize', groesse); groesse();
 const q = { zeit: 0, wucht: 0, takt: 0, an: false, zug: 0 };
 const TAKT = 9.5, WEG = 7;
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
-const ABEND = new THREE.Vector3(1.05, 0.985, 0.9), STAUB = new THREE.Color('#dcc39a'), SONNE = U.uSonne.value.clone(), SONNE_FELD = new THREE.Vector3(0.1, 0.6, -0.72); let warSued = false;
+const ABEND = new THREE.Vector3(1.05, 0.985, 0.9), STAUB = new THREE.Color('#dcc39a'), SONNE = U.uSonne.value.clone(), SONNE_FELD = new THREE.Vector3(0.1, 0.6, -0.72); let warSued = false, warWest = false;
 function welt(dt, sofort) {
   q.zeit += dt; U.uZeit.value = q.zeit;
   // Nähe: Terrasse und Landzungen. Hysterese, damit es am Rand nicht flackert
@@ -58,10 +60,13 @@ function welt(dt, sofort) {
   const terr = Math.abs(st.pos.x) < 5 && st.pos.z < -82 && st.pos.z > -114;
   // Südlich des Tals: die Schatzfolge ruht, bis man zurückkommt. Der Himalaya bleibt fern, auch wenn man auf ihn zugeht
   const suedlich = st.pos.z > 200; berge.position.z = Math.max(0, st.pos.z - 150);
-  if (!suedlich) { if (warSued) { kuru.zeige(null); schaetze.tafelNr = -1; } schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht); }
+  const westlich = !suedlich && st.pos.x < -190; // im Westen gehört die Tafel der Ganesha-Geschichte
+  if (warWest && !westlich) { gan.zeige(null); schaetze.tafelNr = -1; kuru.auf = null; }
+  if (westlich) { if (!warWest) { document.getElementById('tafel').classList.remove('da'); gan.auf = null; } }
+  else if (!suedlich) { if (warSued) { kuru.zeige(null); schaetze.tafelNr = -1; } schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht); }
   else if (!warSued) document.getElementById('tafel').classList.remove('da');
-  warSued = suedlich; kuru.schritt(dt, q.zeit, kamera, suedlich && st.aktiv);
-  U.uStimmung.value.copy(schaetze.stimmung).lerp(ABEND, kuru.tiefe); U.uDunst.value.set(DUNST).lerp(STAUB, kuru.tiefe);
+  warSued = suedlich; warWest = westlich; gan.schritt(dt, q.zeit, kamera, westlich && st.aktiv); kuru.schritt(dt, q.zeit, kamera, suedlich && st.aktiv);
+  U.uStimmung.value.copy(schaetze.stimmung).lerp(ABEND, kuru.tiefe); if (gan.tiefe > 0) U.uStimmung.value.multiply(tmpA.set(1, 1, 1).lerp(gan.stimmung, gan.tiefe)); U.uDunst.value.set(DUNST).lerp(STAUB, kuru.tiefe);
   U.uSonne.value.copy(SONNE).lerp(SONNE_FELD, kuru.tiefe).normalize(); // auf dem Feld kommt das Mallicht von vorn, damit Gesichter lesbar bleiben
   berge.scale.y = 1 - 0.36 * kuru.tiefe; berge.children.forEach((b, i) => (b.material.uniforms.uFern.value = [0.6, 0.75][i] * (1 - 0.48 * kuru.tiefe)));
   const { wild, rueck, ende, rast } = schaetze, glatt = smooth(0, 1, ende);
@@ -111,7 +116,7 @@ async function vorbereiten() {
   // Einmal alles ungeklippt und mit den noch verborgenen Schätzen zeichnen: lädt Geometrien und Texturen vorab in die Grafikkarte
   const ziel = new THREE.WebGLRenderTarget(64, 64), merk = [];
   szene.traverse((o) => { if (o.isMesh) { merk.push([o, o.frustumCulled]); o.frustumCulled = false; } });
-  for (const g of [schaetze.gruppe, kuru.gruppe]) g.traverse((o) => { if (!o.visible) { merk.push([o, o.frustumCulled, 1]); o.visible = true; } });
+  for (const g of [schaetze.gruppe, kuru.gruppe, gan.gruppe]) g.traverse((o) => { if (!o.visible) { merk.push([o, o.frustumCulled, 1]); o.visible = true; } });
   await renderer.compileAsync(szene, kamera);
   renderer.setRenderTarget(ziel); renderer.render(szene, kamera); renderer.setRenderTarget(null); ziel.dispose();
   for (const [o, f, aus] of merk) { o.frustumCulled = f; if (aus) o.visible = false; }
@@ -126,14 +131,18 @@ vorbereiten().then(() => {
   };
   const zumFeld = () => { st.setze(KURU.x, KURU.blick, Math.PI, -0.09); kuru.vonVorn(); };
   const knopf2 = document.getElementById('los2'); knopf2.hidden = false; knopf2.addEventListener('click', () => { zumFeld(); los(); });
+  const zumPalast = () => { st.setze(KAIL.x + 24, KAIL.z, Math.PI / 2, 0.045); gan.vonVorn(); };
+  const knopf3 = document.getElementById('los3'); knopf3.hidden = false; knopf3.addEventListener('click', () => { zumPalast(); los(); });
   knopf.addEventListener('click', los);
   addEventListener('keydown', (e) => {
     if (!st.aktiv || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.code === 'KeyR') { if (st.pos.z > 200) kuru.vonVorn(); else schaetze.vonVorn(); }
+    if (e.code === 'KeyR') { if (st.pos.z > 200) kuru.vonVorn(); else if (st.pos.x < -190) gan.vonVorn(); else schaetze.vonVorn(); }
+    if (/^(?:Digit|Numpad)8$/.test(e.code)) zumPalast();
+    if (/^(?:Digit|Numpad)9$/.test(e.code)) { if (st.pos.x > -285 || st.pos.z > 200) zumPalast(); else gan.weiter(); }
     if (/^(?:Digit|Numpad)6$/.test(e.code)) zumFeld();
     if (/^(?:Digit|Numpad)7$/.test(e.code)) { st.setze(KURU.huegel.x, KURU.huegel.z, Math.PI + 0.4, 0.07); kuru.vonVorn(); }
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) schaetze.springe(+n[1] - 1);
   });
   // Haken für die Screenshot-Prüfung
-  window.__welt = { THREE, U, schaetze, kuru, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
+  window.__welt = { THREE, U, schaetze, kuru, gan, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
 });

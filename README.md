@@ -12,6 +12,8 @@ npm run build    # fertige Seite in dist/
 
 **Kurukshetra:** Vom Startpunkt führt ein Weg nach Süden über einen Pass zur Ebene mit den beiden Heeren. Zwischen ihnen stehen Krishna und Arjuna auf dem Streitwagen; wer näher kommt, hört ihr Gespräch. Die Startseite hat dafür einen eigenen Knopf. `6` springt zum Aussichtspunkt auf dem Pass, `7` zum Wagen, `R` beginnt dort das Gespräch von vorn.
 
+**Parvatis Palast:** Vom Startpunkt führt ein Weg nach Westen hinauf zum Fuß des Kailash. Vor dem Palast läuft in zehn Momenten die Geschichte aus der Shiva Purana, wie Ganesha seinen Elefantenkopf bekam. `8` springt zum Palast, `9` zum nächsten Moment, `R` beginnt von vorn.
+
 ## Aufbau
 
 | Datei | Inhalt |
@@ -26,12 +28,14 @@ npm run build    # fertige Seite in dist/
 | `src/kurukshetra.js` | Szene aus der Bhagavad Gita: Tor, Abendhimmel, Gespräch (Texte oben in `GESPRAECH`) |
 | `src/wagen.js`, `src/menschen.js`, `src/tiere.js`, `src/form.js` | Streitwagen mit Hanuman-Banner, Krishna und Arjuna, Pferde und Elefanten, gemeinsame Formen |
 | `src/heer.js` | die beiden Heere: Schlachtordnung, Waffen, Farben (`SEITEN`), nah fein und fern vereinfacht |
+| `src/ganesha.js` | Ganesha-Geschichte: Texte und Dauer in `KAPITEL`, Wege in `W`, Bewegungen in `stelle` |
+| `src/palast.js`, `src/ganesha-figuren.js` | Palast, Hof, Kailash; Parvati, Shiva, Ganesha, Ganas, Elefant |
 | `src/main.js` | Ablauf, Quirl-Takt, Vorkompilieren, automatische Auflösung |
 
 Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der Miniaturen. Sonst sähe man den Strudel vom Ufer aus nur als Strich.
 
 ## Prüfen
 
-`node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
+`node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/shots-ganesha.mjs` zeigt die Ganesha-Geschichte. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
 
 `node scripts/shots.mjs [namen]` macht Screenshots fester Blickpunkte nach `shots/`, `node scripts/pruefung.mjs` testet Steuerung, Grenzen, Quirlen und Touch. Beide brauchen Playwright mit Chromium, das nicht zu den Abhängigkeiten gehört.

@@ -1,6 +1,6 @@
 // Tal: Boden, Hügel, Himalaya, Himmel, Bäume, Grasbüschel
 import * as THREE from 'three';
-import { gelaende, hangAbstand, uferZ, rng, mix, fbm, noise, smooth, START, MANDARA, wegX } from './world.js';
+import { gelaende, hangAbstand, uferZ, rng, mix, fbm, noise, smooth, START, MANDARA, wegX, wegZ } from './world.js';
 import { malfarbe, tusche, schar, bild, GLSL, U, DUNST } from './paint.js';
 import { V, farbe, kontur, teil, verbinde } from './geo.js';
 import { laub } from './textures.js';
@@ -28,6 +28,8 @@ export function boden3d() {
   const xs = [], zs = [];
   for (let i = -100; i <= 100; i++) { const t = i / 100; xs.push(Math.sign(t) * (Math.abs(t) * 210 + 230 * Math.abs(t) ** 5)); }
   for (let j = 0; j <= 180; j++) { const t = j / 180; zs.push(-246 + t * 400 + 250 * t ** 6); }
+  for (let x = -170; x > -380; x -= 5) xs.push(x + 1.3); // feiner, wo der Weg zum Palast hinaufführt
+  xs.sort((a, b) => a - b);
   const raster = (xs, zs) => {
     const pos = [], uv = [], idx = [], C = xs.length;
     for (const z of zs) for (const x of xs) { pos.push(x, gelaende(x, z), z); uv.push(z - uferZ(x), hangAbstand(x, z)); }
@@ -64,13 +66,22 @@ export function boden3d() {
       float weg=(1.-smoothstep(2.1,2.5,dw))*an;
       c=mix(c,vec3(.83,.735,.555),weg); c*=1.-.16*(1.-smoothstep(.0,.35,abs(dw-2.3)))*an;
     }
+    // Weg nach Westen zu Parvatis Palast, oben karger Boden mit Schneeflecken
+    if(vW.x<46.){
+      float ka=smoothstep(235.,300.,-vW.x+(b-.5)*50.)*smoothstep(260.,170.,vW.z+(b-.5)*60.);
+      vec3 karg=mix(vec3(.74,.70,.60),vec3(.80,.77,.68),smoothstep(.44,.47,w)); karg=mix(karg,vec3(.90,.91,.88),smoothstep(.53,.545,w)); karg*=1.-.1*smoothstep(.01,.0,abs(w-.537));
+      c=mix(c,karg,ka);
+      float wq=clamp((vW.x+70.)/116.,0.,1.), wz=48.+80.*wq*wq*(3.-2.*wq), steil=80.*6.*wq*(1.-wq)/116.;
+      float dw=abs(vW.z-wz)/sqrt(1.+steil*steil)+(k-.5)*2.4, an=smoothstep(46.,40.,vW.x)*smoothstep(-300.,-290.,vW.x);
+      c=mix(c,vec3(.83,.735,.555),(1.-smoothstep(1.9,2.3,dw))*an); c*=1.-.16*(1.-smoothstep(.0,.35,abs(dw-2.1)))*an;
+    }
     N=normalize(mix(vec3(0.,1.,0.),N,.85));` } });
   const linie = tusche({ dicke: 1.1, ton: '#4a4a30' }), o = bild(g, mat, { linie });
   // Ebene von Kurukshetra bis zum Horizont, dazu das Hügelland seitlich des Passes
   const R = xs.at(-1), aussen = [0, 20, 60, 140, 300, 600, 1100].map((d) => R + d), zE = zs.at(-1);
   const breit = [...aussen.map((x) => -x).reverse(), ...xs.slice(1, -1), ...aussen], tief = [0, 4, 8, 12, 16, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 51, 55, 60, 70, 85, 120, 170, 240, 340, 500, 800, 1300].map((d) => zE + d);
   const nah = zs.filter((z) => z > 60);
-  for (const h of [raster(breit, tief), raster(aussen, nah), raster(aussen.map((x) => -x).reverse(), nah)]) o.add(bild(h, mat, { linie }));
+  for (const h of [raster(breit, tief), raster(aussen, nah), raster(aussen.map((x) => -x).reverse(), zs)]) o.add(bild(h, mat, { linie }));
   return o;
 }
 
@@ -152,7 +163,7 @@ export function baeume() {
   const setz = (x, z, typ, g) => {
     if (!frei(x, z) || kreise.some((k) => Math.hypot(k.x - x, k.z - z) < (typ === 3 ? 3.4 : 6.6))) return;
     kreise.push({ x, z, r: typ === 3 ? 0.9 : 0.8 });
-    const aus = z > 150 && Math.abs(x - wegX(z)) < 13; if (aus) kreise.at(-1).aus = true; // der Passweg bleibt frei, die übrigen Bäume stehen wie zuvor
+    const aus = (z > 150 && Math.abs(x - wegX(z)) < 13) || (x < 34 && Math.abs(z - wegZ(x)) < (x < -140 ? 11 : 6)); if (aus) kreise.at(-1).aus = true; // der Passweg bleibt frei, die übrigen Bäume stehen wie zuvor
     const m = new THREE.Matrix4().compose(V(x, gelaende(x, z) - 0.25, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r() * 6.28), V(g, g * (0.92 + r() * 0.2), g));
     if (!aus) sorten[typ].push(m);
   };
