@@ -8,8 +8,8 @@ const G = (x, m, s) => Math.exp(-(((x - m) / s) ** 2));
 const GOLD = '#c79d49', GOLD2 = '#d9b768';
 
 // Kopf: verformte Kugel mit Nase, Lippen, Kinn; das Gesicht wird von vorn aufgemalt
-export function kopfnetz() {
-  const g = new THREE.SphereGeometry(1, 72, 56), p = g.attributes.position, uv = g.attributes.uv, v = V();
+export function kopfnetz(a = 72, b = 56) {
+  const g = new THREE.SphereGeometry(1, a, b), p = g.attributes.position, uv = g.attributes.uv, v = V();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i); const { x, y, z } = v, vorn = Math.max(0, z);
     let X = x * 0.076, Y = y * 0.114, Z = z * (z > 0 ? 0.088 : 0.098);
@@ -28,7 +28,7 @@ export function kopfnetz() {
   g.computeVertexNormals(); farbe(g, '#fff'); return kontur(g);
 }
 
-export function gesicht({ haut, dunkel, lippe, iris, bart, tilak, senk = 0 }) {
+export function gesicht({ haut, dunkel, lippe, iris, bart, tilak, senk = 0, braue = '#241815' }) {
   const c = document.createElement('canvas'), S = 1024; c.width = c.height = S; const g = c.getContext('2d');
   // Einheit Meter, Ursprung Kopfmitte
   g.fillStyle = haut; g.fillRect(0, 0, S, S); g.translate(S / 2, S / 2); g.scale(S / 0.18, -S / 0.25); g.lineCap = g.lineJoin = 'round';
@@ -44,7 +44,7 @@ export function gesicht({ haut, dunkel, lippe, iris, bart, tilak, senk = 0 }) {
     fleck(0.001, 0.0095, 0.011, '#4a2f26', 0.5); g.restore();
     zug([-0.0168, -0.0026, -0.004, oben * 1.8, 0.0215, 0.0015, 0.025, 0.0028, 0.0275, 0.0052], 0.0021, '#1b1311'); // Lidstrich
     zug([-0.0165, -0.0024, 0.004, -0.0118, 0.021, 0.0012], 0.0009, '#3a251e'); zug([-0.012, oben + 0.0042, 0.002, oben * 1.55 + 0.0052, 0.02, 0.0072], 0.0009, dunkel);
-    zug([-0.0165, 0.0165, -0.001, 0.0268, 0.0145, 0.0205, 0.021, 0.0175, 0.0262, 0.0128], 0.0031, '#241815'); g.restore(); // Braue
+    zug([-0.0165, 0.0165, -0.001, 0.0268, 0.0145, 0.0205, 0.021, 0.0175, 0.0262, 0.0128], 0.0031, braue); g.restore(); // Braue
     zug([s * 0.0085, 0.012, s * 0.0052, -0.002, s * 0.0062, -0.014], 0.0011, dunkel); // Nasenrücken
     zug([s * 0.0118, -0.0195, s * 0.0135, -0.0265, s * 0.0082, -0.0268], 0.0012, dunkel); g.beginPath(); g.ellipse(s * 0.0053, -0.0282, 0.0026, 0.0011, 0, 0, 7); g.fillStyle = '#4a2a22'; g.fill();
   }
@@ -76,11 +76,11 @@ export function hand(s, m, haut, { finger = [0.1, 0.1, 0.1, 0.1], daumen = 0.5, 
 // Lage der Hand: Handgelenk, Fingerrichtung, Handflächenrichtung
 export const handlage = (p, fin, fl) => { const y = V(...fin).normalize(), z = V(...fl).addScaledVector(y, -V(...fl).dot(y)).normalize(), x = V().crossVectors(y, z); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(V(...p)); };
 
-export function arm(s, schulter, ell, hg, haut, dick = 1) {
+export function arm(s, schulter, ell, hg, haut, dick = 1, [GOLD, GOLD2, BAND] = ['#c79d49', '#d9b768', '#8f3226']) {
   const m = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), vek = V(...ell).sub(V(...schulter));
   s.R([[...m(schulter, ell, -0.2), 0.012, 0.012], [...m(schulter, ell, -0.13), 0.042 * dick, 0.044], [...schulter, 0.061 * dick, 0.063], [...m(schulter, ell, 0.45), 0.05 * dick, 0.052], [...m(schulter, ell, 0.9), 0.038, 0.038], [...m(ell, hg, 0.12), 0.041, 0.041], [...m(ell, hg, 0.4), 0.038, 0.038], [...m(ell, hg, 0.85), 0.026, 0.024], [...hg, 0.025, 0.021]], haut, { seg: 12, n: 4 });
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), vek.normalize()), e = new THREE.Euler().setFromQuaternion(q), p = m(schulter, ell, 0.48);
-  s.K(ring(0.053 * dick, 0.009, 5, 18), GOLD, p, [e.x, e.y, e.z]); s.K(ring(0.053 * dick, 0.005, 5, 18), '#8f3226', m(schulter, ell, 0.54), [e.x, e.y, e.z]);
+  s.K(ring(0.053 * dick, 0.009, 5, 18), GOLD, p, [e.x, e.y, e.z]); s.K(ring(0.053 * dick, 0.005, 5, 18), BAND, m(schulter, ell, 0.54), [e.x, e.y, e.z]);
   const q2 = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...hg).sub(V(...ell)).normalize()));
   for (const [t, d] of [[0.86, 0.008], [0.93, 0.006]]) s.K(ring(0.0285, d, 5, 16), GOLD2, m(ell, hg, t), [q2.x, q2.y, q2.z]);
 }

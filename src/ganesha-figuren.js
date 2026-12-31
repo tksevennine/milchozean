@@ -44,12 +44,12 @@ function spiegel(s) {
     for (const a of Object.values(g.attributes)) for (let i = 0; i < a.count; i += 3) for (let k = 0; k < a.itemSize; k++) { const j = (i + 1) * a.itemSize + k, l = (i + 2) * a.itemSize + k, w = a.array[j]; a.array[j] = a.array[l]; a.array[l] = w; } }
   return s;
 }
-const armteil = (sch, ell, hg, fin, fl, haut, dick, finger, daumen = 0.6, links) => { const s = new Sammler(); arm(s, sch, ell, hg, haut, dick); hand(s, handlage(hg, fin, fl), haut, { finger, daumen }); return links ? spiegel(s) : s; };
-const fuss = (s, haut, m, reif = true) => s.gruppe(m, () => { s.R([[0, 0.02, -0.045, 0.027, 0.03], [0, 0.03, 0, 0.034, 0.036], [0, 0.016, 0.07, 0.04, 0.026], [0, 0.008, 0.13, 0.038, 0.017], [0, 0.006, 0.155, 0.022, 0.009]], haut, { seg: 10, n: 3, seite: X }); if (reif) s.K(ring(0.037, 0.007, 5, 16), GOLD, [0, 0.055, 0], [Math.PI / 2, 0, 0]); });
-const FAUST = [1.3, 1.3, 1.3, 1.3], SANFT = [0.25, 0.2, 0.2, 0.28];
+export const armteil = (sch, ell, hg, fin, fl, haut, dick, finger, daumen = 0.6, links, schmuck) => { const s = new Sammler(); arm(s, sch, ell, hg, haut, dick, schmuck); hand(s, handlage(hg, fin, fl), haut, { finger, daumen, ...(schmuck && { gold: haut }) }); return links ? spiegel(s) : s; };
+export const fuss = (s, haut, m, reif = true) => s.gruppe(m, () => { s.R([[0, 0.02, -0.045, 0.027, 0.03], [0, 0.03, 0, 0.034, 0.036], [0, 0.016, 0.07, 0.04, 0.026], [0, 0.008, 0.13, 0.038, 0.017], [0, 0.006, 0.155, 0.022, 0.009]], haut, { seg: 10, n: 3, seite: X }); if (reif) s.K(ring(0.037, 0.007, 5, 16), GOLD, [0, 0.055, 0], [Math.PI / 2, 0, 0]); });
+export const FAUST = [1.3, 1.3, 1.3, 1.3], SANFT = [0.25, 0.2, 0.2, 0.28];
 
-function kopfAn(f, h, kz, farben, { pivot = 0.632, mitte = 0.125, mass = [1, 1, 1] } = {}) {
-  const g = new THREE.Group(), geo = h.fertig(), n = kopfnetz(); geo.translate(0, -pivot, -kz); n.scale(...mass); n.translate(0, mitte, 0); n.computeVertexNormals(); kontur(n); g.position.set(0, pivot, kz);
+export function kopfAn(f, h, kz, farben, { pivot = 0.632, mitte = 0.125, mass = [1, 1, 1], netz = [] } = {}) {
+  const g = new THREE.Group(), geo = h.fertig(), n = kopfnetz(...netz); geo.translate(0, -pivot, -kz); n.scale(...mass); n.translate(0, mitte, 0); n.computeVertexNormals(); kontur(n); g.position.set(0, pivot, kz);
   f.haenge(g, n, [0, pivot, kz], { bild: gesicht(farben), dicke: 0.7 }); f.haenge(g, geo, [0, pivot, kz]); f.k.add(g); f.kopf = g;
 }
 
@@ -115,17 +115,18 @@ export function shivaSitzend() {
 }
 
 /* ---------- Parvati ---------- */
-export function parvati() {
-  const f = new Figur(1.88), s = new Sammler(), h = new Sammler(), haut = '#d2a078', ROCK = '#a23a2c', CHOLI = '#3f6d57', TUCH = '#dba646', kz = 0.03;
+// schlicht: dieselbe Gestalt ohne Krone, Nimbus und Nasenring, etwa für die Gelehrte Gargi
+export function parvati({ schlicht = false, haut = '#d2a078', gesichtshaut = '#dcab84', ROCK = '#a23a2c', CHOLI = '#3f6d57', TUCH = '#dba646', TUCH2 = '#c98f34', INNEN = '#c08c38', RAND = '#7c2b22' } = {}) {
+  const f = new Figur(1.88), s = new Sammler(), h = new Sammler(), kz = 0.03;
   s.R([[0, -0.02, 0, 0.158, 0.12], [0, 0.08, 0, 0.128, 0.1], [0, 0.18, 0.002, 0.105, 0.082], [0, 0.27, 0.008, 0.112, 0.088], [0, 0.345, 0.02, 0.136, 0.112], [0, 0.4, 0.022, 0.146, 0.118], [0, 0.455, 0.01, 0.148, 0.096], [0, 0.505, 0.0, 0.142, 0.076], [0, 0.54, 0, 0.085, 0.06], [0, 0.57, 0.004, 0.048, 0.049], [0, 0.65, 0.012, 0.042, 0.045], [0, 0.74, 0.024, 0.037, 0.042]], (p) => (p.y > 0.275 && p.y < 0.475 + 0.06 * Math.min(1, Math.abs(p.x) * 9) && Math.abs(p.x) < 0.2 ? (p.y < 0.295 ? GOLD2 : CHOLI) : haut), { seg: 40, n: 14, seite: X });
   // weiter, gefältelter Rock mit Goldsaum
   const rock = rohr([[0, 0.075, 0, 0.127, 0.1], [0, 0.03, 0, 0.158, 0.125], [0, -0.1, 0, 0.19, 0.155], [0, -0.35, 0.005, 0.24, 0.205], [0, -0.6, 0.01, 0.3, 0.26], [0, -0.8, 0.012, 0.35, 0.31], [0, -0.885, 0.012, 0.36, 0.32]], { seg: 96, n: 6, seite: X }), rp = rock.attributes.position;
   for (let i = 0; i < rp.count; i++) { const x = rp.getX(i), y = rp.getY(i), z = rp.getZ(i), w = 1 + 0.06 * Math.min(1, Math.max(0, -y * 1.6)) * Math.cos(Math.atan2(z, x) * 24); rp.setX(i, x * w); rp.setZ(i, z * w); } rock.computeVertexNormals();
-  s.K(rock, (p) => (p.y < -0.83 ? GOLD : p.y < -0.79 ? '#7c2b22' : p.y < -0.76 ? GOLD : ROCK), undefined, undefined, undefined, (p) => Math.max(0, -p.y - 0.5) * 0.12);
+  s.K(rock, (p) => (p.y < -0.83 ? GOLD : p.y < -0.79 ? RAND : p.y < -0.76 ? GOLD : ROCK), undefined, undefined, undefined, (p) => Math.max(0, -p.y - 0.5) * 0.12);
   for (const a of [-1, 1]) fuss(s, haut, lage([a * 0.09, -0.9, 0.2], [0, a * 0.2, 0]));
   s.K(ring(0.134, 0.012, 6, 28), GOLD, [0, 0.078, 0.002], [Math.PI / 2, 0, 0], [1, 0.79, 1]);
   for (let i = -3; i <= 3; i++) s.K(kugel(8, 6), i % 2 ? ROT : GOLD2, [i * 0.03, 0.06 - 0.003 * (9 - i * i), 0.112 - i * i * 0.0045], undefined, [0.01, 0.017, 0.007]);
-  for (let i = 0; i < 5; i++) s.R([[-0.02 + i * 0.01, 0.06, 0.115, 0.01, 0.008], [-0.036 + i * 0.018, -0.2, 0.185, 0.017, 0.011], [-0.06 + i * 0.03, -0.55, 0.275, 0.024, 0.012], [-0.07 + i * 0.035, -0.79, 0.335, 0.026, 0.01]], i % 2 ? TUCH : '#c98f34', { seg: 7, n: 4, seite: X }, (p) => Math.max(0, -p.y - 0.3) * 0.08);
+  for (let i = 0; i < 5; i++) s.R([[-0.02 + i * 0.01, 0.06, 0.115, 0.01, 0.008], [-0.036 + i * 0.018, -0.2, 0.185, 0.017, 0.011], [-0.06 + i * 0.03, -0.55, 0.275, 0.024, 0.012], [-0.07 + i * 0.035, -0.79, 0.335, 0.026, 0.01]], i % 2 ? TUCH : TUCH2, { seg: 7, n: 4, seite: X }, (p) => Math.max(0, -p.y - 0.3) * 0.08);
   // Schmuck
   s.K(ring(0.068, 0.01, 6, 24), GOLD, [0, 0.548, 0.012], [1.25, 0, 0], [1.05, 1, 1]); s.K(ring(0.09, 0.007, 6, 26), GOLD2, [0, 0.522, 0.024], [1.1, 0, 0], [1.1, 1, 1]);
   for (let i = -3; i <= 3; i++) s.K(kugel(8, 6), i % 2 ? '#3f6d57' : ROT, [i * 0.026, 0.448 + i * i * 0.0052, 0.115 - i * i * 0.0036], undefined, [0.0085, 0.013, 0.007]);
@@ -135,18 +136,18 @@ export function parvati() {
   const seite = (p) => { const a = Math.atan2(p.z + 0.03, Math.abs(p.x)); return p.y < -0.55 || a > 0.1 ? GOLD : TUCH; };
   const bogen = [Math.PI - 0.32, 2 * Math.PI + 0.32], v = new Sammler();
   v.K(rohr(vst, { seg: 26, n: 5, seite: X, bogen }), seite, undefined, undefined, undefined, (p) => Math.max(0, 0.4 - p.y) * 0.22);
-  v.K(rohr(vst.map((q) => [q[0], q[1] - 0.004, q[2], q[3] - 0.008, q[4] - 0.008]), { seg: 26, n: 5, seite: X, bogen: [...bogen].reverse() }), '#c08c38', undefined, undefined, undefined, (p) => Math.max(0, 0.4 - p.y) * 0.22);
+  v.K(rohr(vst.map((q) => [q[0], q[1] - 0.004, q[2], q[3] - 0.008, q[4] - 0.008]), { seg: 26, n: 5, seite: X, bogen: [...bogen].reverse() }), INNEN, undefined, undefined, undefined, (p) => Math.max(0, 0.4 - p.y) * 0.22);
   f.haenge(f.k, v.fertig());
   const HA = '#231a1a', y = 0.83;
   h.K(kugel(22, 16), HA, [0, y + 0.018, kz - 0.034], [-0.42, 0, 0], [0.077, 0.1, 0.088]);
   for (const a of [-1, 1]) h.R([[a * 0.01, 0.94, kz + 0.045, 0.02, 0.014], [a * 0.05, 0.915, kz + 0.05, 0.022, 0.014], [a * 0.074, 0.85, kz + 0.025, 0.014, 0.016], [a * 0.076, 0.79, kz + 0.01, 0.006, 0.01]], HA, { seg: 8, n: 4 });
   ohrschmuck(h, kz);
   // Krone, Stirnschmuck, Nasenring
-  h.K(dreh([[0.07, 0], [0.078, 0.012], [0.072, 0.03], [0.05, 0.06], [0.054, 0.07], [0.02, 0.12], [0.025, 0.13], [0, 0.17]], 22), GOLD, [0, 0.932, kz - 0.012], [-0.16, 0, 0], [0.98, 1, 1.08]);
+  if (!schlicht) { h.K(dreh([[0.07, 0], [0.078, 0.012], [0.072, 0.03], [0.05, 0.06], [0.054, 0.07], [0.02, 0.12], [0.025, 0.13], [0, 0.17]], 22), GOLD, [0, 0.932, kz - 0.012], [-0.16, 0, 0], [0.98, 1, 1.08]);
   for (let i = -2; i <= 2; i++) h.K(dreh([[0.016, 0], [0.02, 0.016], [0.012, 0.04], [0, 0.062]], 8), i % 2 ? ROT : GOLD2, [i * 0.028, 0.938, kz + 0.066 - i * i * 0.006], [-0.14, i * 0.35, -i * 0.06], [1, i ? 1 : 1.45, 0.45]);
   h.K(kugel(8, 6), GOLD2, [0, 0.9, kz + 0.089], undefined, [0.007, 0.011, 0.005]); h.K(ring(0.0085, 0.0018, 4, 14), GOLD, [0.0135, 0.728, kz + 0.093], [0, 0.6, 0]);
-  h.K(new THREE.CylinderGeometry(0.225, 0.225, 0.006, 48), '#ead9a4', [0, 0.87, kz - 0.17], [Math.PI / 2, 0, 0]); h.K(ring(0.225, 0.0075, 6, 48), GOLD, [0, 0.87, kz - 0.17]);
-  kopfAn(f, h, kz, { haut: '#dcab84', dunkel: '#a06f52', lippe: '#a8392f', iris: '#3a261d', tilak: 'punkt', senk: 0.35 }, { mass: [0.95, 0.97, 0.96] });
+  h.K(new THREE.CylinderGeometry(0.225, 0.225, 0.006, 48), '#ead9a4', [0, 0.87, kz - 0.17], [Math.PI / 2, 0, 0]); h.K(ring(0.225, 0.0075, 6, 48), GOLD, [0, 0.87, kz - 0.17]); }
+  kopfAn(f, h, kz, { haut: gesichtshaut, dunkel: '#a06f52', lippe: '#a8392f', iris: '#3a261d', tilak: 'punkt', senk: 0.35 }, { mass: [0.95, 0.97, 0.96] });
   const p = [-0.148, 0.488, 0]; for (const l of [false, true]) f.glied(l ? 'links' : 'rechts', armteil(p, [-0.215, 0.255, 0.03], [-0.12, 0.24, 0.23], [0.25, 0.1, 1], [0.75, 0.6, 0], haut, 0.72, SANFT, 0.4, l), l ? [0.148, p[1], 0] : p);
   f.hoch = 0.9; return f;
 }
