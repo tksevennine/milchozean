@@ -1,6 +1,6 @@
 // Gehen, Umsehen, Rennen, Touch, Freiflug. Grenzen bremsen weich ab.
 import * as THREE from 'three';
-import { boden, gelaende, hangAbstand, meerY, smooth, clamp, TERRASSE as T } from './world.js';
+import { boden, gelaende, grenze, meerY, smooth, clamp, TERRASSE as T } from './world.js';
 
 export class Steuerung {
   constructor(kamera, flaeche, kreise) {
@@ -60,7 +60,7 @@ export class Steuerung {
   // Widerstand 0..1: Hang hinauf und ins tiefe Wasser
   sperre(x, z) {
     const g = gelaende(x, z), treppe = Math.abs(x) < T.treppeHalb && z < -95 && z > -114;
-    return Math.max(smooth(3, 34, hangAbstand(x, z)), treppe ? 0 : smooth(-0.1, 1.0, meerY(z) - g));
+    return Math.max(grenze(x, z), treppe ? 0 : smooth(-0.1, 1.0, meerY(z) - g));
   }
 
   schritt(dt) {

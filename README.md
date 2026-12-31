@@ -10,6 +10,8 @@ npm run build    # fertige Seite in dist/
 
 **Steuerung:** WASD oder Pfeiltasten zum Gehen, Maus zum Umsehen, Shift zum Rennen. Am Handy links ziehen zum Gehen, rechts zum Umsehen. `F` schaltet den Freiflug ein (Leertaste hoch, C runter). Die vier Schätze und das Finale mit Mohini beginnen, sobald man die Terrasse betritt. `R` startet sie von vorn, `1` bis `4` springen direkt zu einem Moment, `5` zum Finale.
 
+**Kurukshetra:** Vom Startpunkt führt ein Weg nach Süden über einen Pass zur Ebene mit den beiden Heeren. Zwischen ihnen stehen Krishna und Arjuna auf dem Streitwagen; wer näher kommt, hört ihr Gespräch. Die Startseite hat dafür einen eigenen Knopf. `6` springt zum Aussichtspunkt auf dem Pass, `7` zum Wagen, `R` beginnt dort das Gespräch von vorn.
+
 ## Aufbau
 
 | Datei | Inhalt |
@@ -21,6 +23,9 @@ npm run build    # fertige Seite in dist/
 | `src/mandara.js`, `src/kurma.js`, `src/vasuki.js`, `src/schlangenkopf.js`, `src/figuren.js` | Berg, Schildkröte, Schlange mit Kopf und züngelnder Zunge, Devas und Asuras |
 | `src/schaetze.js` | die vier Schätze: Zeitablauf und Texte stehen oben in `MOMENTE`, die des Finales in `FIN` und `TAFELN` |
 | `schaetze/` | Bilder der Gestalten, siehe [Anleitung zum Austauschen](schaetze/LIESMICH.md) |
+| `src/kurukshetra.js` | Szene aus der Bhagavad Gita: Tor, Abendhimmel, Gespräch (Texte oben in `GESPRAECH`) |
+| `src/wagen.js`, `src/menschen.js`, `src/tiere.js`, `src/form.js` | Streitwagen mit Hanuman-Banner, Krishna und Arjuna, Pferde und Elefanten, gemeinsame Formen |
+| `src/heer.js` | die beiden Heere: Schlachtordnung, Waffen, Farben (`SEITEN`), nah fein und fern vereinfacht |
 | `src/main.js` | Ablauf, Quirl-Takt, Vorkompilieren, automatische Auflösung |
 
 Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der Miniaturen. Sonst sähe man den Strudel vom Ufer aus nur als Strich.

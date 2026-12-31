@@ -48,6 +48,17 @@ for (const wann of ['nach dem Finale', 'mitten im Raub', 'mitten in der Verteilu
 }
 await p.keyboard.press('KeyR'); let x = await stand(); ok('R startet von vorn', x[0] && x[1] === -1 && x[2][1] === '0', x.join(' ')); 
 for (const [n, wer, name] of [[1, '1000', 'Halahala'], [2, '1100', 'Airavata'], [3, '1110', 'Lakshmi'], [4, '1111', 'Dhanvantari'], [5, '1110', '']]) { await p.keyboard.press('Digit' + n); x = await stand(); ok(`Taste ${n} springt zum Moment`, x[1] === n - 1 && x[2] === wer && x[3].startsWith(name), x.slice(1).join(' ')); }
+// Kurukshetra: Weg, Grenzen, Gespräch, Tasten 6 und 7, Trennung von den Schätzen
+r = await lauf(46, 140, 180, 6); ok('Weg nach Süden führt in den Pass', r.z > 205 && r.sprung < 0.45, `z ${r.z.toFixed(0)}`);
+r = await lauf(0, 345, 180, 5.5); ok('Pass führt hinab auf die Ebene', r.z > 405 && r.y < 9, `z ${r.z.toFixed(0)} y ${r.y.toFixed(1)}`);
+r = await lauf(-14, 440, 180, 40); ok('Ebene endet im Süden weich', r.z > 640 && r.z < 765 && r.sprung < 0.45, `z ${r.z.toFixed(0)}`);
+for (const [n, g] of [['Kauravas', -90], ['Pandavas', 90]]) { r = await lauf(g < 0 ? 12 : -12, 480, g, 20); ok(`vor den ${n} bleibt man stehen`, Math.abs(r.x) > 24 && Math.abs(r.x) < 33, `x ${r.x.toFixed(0)}`); }
+r = await lauf(3, 436, 180, 10); ok('Wagen ist fest', r.z < 452 || Math.abs(r.x) > 4, `x ${r.x.toFixed(0)} z ${r.z.toFixed(0)}`);
+const tafel = () => p.evaluate(() => { const t = document.querySelector('#tafel'); return t.classList.contains('da') ? t.querySelector('h2').textContent : ''; }), vor = (sek) => p.evaluate((n) => { for (let i = 0; i < n; i++) window.__welt.welt(0.1); }, sek * 10);
+await p.keyboard.press('Digit6'); await vor(1); ok('Taste 6 zeigt das Schlachtfeld', (await tafel()) === 'Kurukshetra', await tafel());
+await p.keyboard.press('Digit7'); const folge = []; for (let i = 0; i < 80; i++) { await vor(1); const t = await tafel(); if (t !== folge.at(-1)) folge.push(t); } ok('Arjuna und Krishna sprechen nacheinander', folge.filter(Boolean).join() === 'Arjuna,Arjuna,Arjuna,Krishna,Krishna,Krishna', folge.filter(Boolean).join());
+const sm = await p.evaluate(() => { const w = window.__welt, m = [w.schaetze.moment, w.schaetze.t]; w.welt(0.1); const ruht = w.schaetze.moment === m[0] && w.schaetze.t === m[1]; w.st.setze(46, 128); w.welt(0.1); const l = w.U.uStimmung.value.distanceTo(w.schaetze.stimmung); return { ruht, l, da: w.kuru.auf }; });
+ok('Schätze ruhen auf dem Feld, zurück im Tal ist das Licht wie zuvor', sm.ruht && sm.l < 1e-6 && !sm.da, JSON.stringify(sm));
 ok('keine Fehler in der Konsole', !fehler.length, fehler.join(' | ').slice(0, 400));
 await p.close();
 const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), h = await ctx.newPage(); await h.goto('http://localhost:5197/'); await h.waitForFunction(() => window.__welt);

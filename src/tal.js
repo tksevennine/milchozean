@@ -1,6 +1,6 @@
 // Tal: Boden, Hügel, Himalaya, Himmel, Bäume, Grasbüschel
 import * as THREE from 'three';
-import { gelaende, hangAbstand, uferZ, rng, mix, fbm, noise, smooth, START, MANDARA } from './world.js';
+import { gelaende, hangAbstand, uferZ, rng, mix, fbm, noise, smooth, START, MANDARA, wegX } from './world.js';
 import { malfarbe, tusche, schar, bild, GLSL, U, DUNST } from './paint.js';
 import { V, farbe, kontur, teil, verbinde } from './geo.js';
 import { laub } from './textures.js';
@@ -28,14 +28,18 @@ export function boden3d() {
   const xs = [], zs = [];
   for (let i = -100; i <= 100; i++) { const t = i / 100; xs.push(Math.sign(t) * (Math.abs(t) * 210 + 230 * Math.abs(t) ** 5)); }
   for (let j = 0; j <= 180; j++) { const t = j / 180; zs.push(-246 + t * 400 + 250 * t ** 6); }
-  const pos = [], uv = [], idx = [], C = xs.length;
-  for (const z of zs) for (const x of xs) { pos.push(x, gelaende(x, z), z); uv.push(z - uferZ(x), hangAbstand(x, z)); }
-  for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < C - 1; i++) { const a = j * C + i; idx.push(a, a + C, a + 1, a + 1, a + C, a + C + 1); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx); g.computeVertexNormals();
-  farbe(g, '#fff'); g.setAttribute('aKontur', g.attributes.normal);
+  const raster = (xs, zs) => {
+    const pos = [], uv = [], idx = [], C = xs.length;
+    for (const z of zs) for (const x of xs) { pos.push(x, gelaende(x, z), z); uv.push(z - uferZ(x), hangAbstand(x, z)); }
+    for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < C - 1; i++) { const a = j * C + i; idx.push(a, a + C, a + 1, a + 1, a + C, a + C + 1); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    farbe(g, '#fff'); g.setAttribute('aKontur', g.attributes.normal);
+    return g;
+  };
+  const g = raster(xs, zs);
   const mat = malfarbe({ frag: { main: `
     float a=texture2D(uPig, vW.xz*.0052).r, b=texture2D(uPig, vW.xz*.019+.3).g, k=texture2D(uPig, vW.xz*.11).g;
     float w=a*.72+b*.28+(k-.5)*.05;
@@ -50,8 +54,23 @@ export function boden3d() {
     c=mix(sand,c,smoothstep(11.,14.,s));
     c*=1.-.1*smoothstep(1.4,.0,abs(s-12.5));
     c=mix(vec3(.60,.62,.53),c,smoothstep(.1,.9,vW.y));
+    // Weg über den Pass, dahinter die staubige Ebene von Kurukshetra
+    if(vW.z>128.){
+      float kuru=smoothstep(335.,420.,vW.z+(b-.5)*50.), q=smoothstep(185.,335.,vW.z), wx=46.*(1.-q);
+      vec3 staub=mix(vec3(.80,.685,.50),vec3(.845,.745,.565),smoothstep(.44,.47,w)); staub=mix(staub,vec3(.73,.665,.45),smoothstep(.575,.59,w)*.75);
+      staub*=1.-.09*smoothstep(.012,.0,abs(w-.455));
+      c=mix(c,staub,kuru);
+      float dw=abs(vW.x-wx)+(k-.5)*2.4, an=smoothstep(130.,140.,vW.z)*(1.-smoothstep(425.,452.,vW.z));
+      float weg=(1.-smoothstep(2.1,2.5,dw))*an;
+      c=mix(c,vec3(.83,.735,.555),weg); c*=1.-.16*(1.-smoothstep(.0,.35,abs(dw-2.3)))*an;
+    }
     N=normalize(mix(vec3(0.,1.,0.),N,.85));` } });
-  const o = bild(g, mat, { linie: tusche({ dicke: 1.1, ton: '#4a4a30' }) });
+  const linie = tusche({ dicke: 1.1, ton: '#4a4a30' }), o = bild(g, mat, { linie });
+  // Ebene von Kurukshetra bis zum Horizont, dazu das Hügelland seitlich des Passes
+  const R = xs.at(-1), aussen = [0, 20, 60, 140, 300, 600, 1100].map((d) => R + d), zE = zs.at(-1);
+  const breit = [...aussen.map((x) => -x).reverse(), ...xs.slice(1, -1), ...aussen], tief = [0, 4, 8, 12, 16, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 51, 55, 60, 70, 85, 120, 170, 240, 340, 500, 800, 1300].map((d) => zE + d);
+  const nah = zs.filter((z) => z > 60);
+  for (const h of [raster(breit, tief), raster(aussen, nah), raster(aussen.map((x) => -x).reverse(), nah)]) o.add(bild(h, mat, { linie }));
   return o;
 }
 
@@ -133,8 +152,9 @@ export function baeume() {
   const setz = (x, z, typ, g) => {
     if (!frei(x, z) || kreise.some((k) => Math.hypot(k.x - x, k.z - z) < (typ === 3 ? 3.4 : 6.6))) return;
     kreise.push({ x, z, r: typ === 3 ? 0.9 : 0.8 });
+    const aus = z > 150 && Math.abs(x - wegX(z)) < 13; if (aus) kreise.at(-1).aus = true; // der Passweg bleibt frei, die übrigen Bäume stehen wie zuvor
     const m = new THREE.Matrix4().compose(V(x, gelaende(x, z) - 0.25, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r() * 6.28), V(g, g * (0.92 + r() * 0.2), g));
-    sorten[typ].push(m);
+    if (!aus) sorten[typ].push(m);
   };
   // Haine im Tal
   for (const [x, z, n, w] of [[-58, 92, 9, 24], [100, 40, 9, 26], [-105, 8, 10, 27], [112, -50, 7, 20], [-62, -42, 6, 17], [66, 152, 7, 24], [-20, 140, 6, 18], [48, -52, 4, 10], [-118, -72, 6, 18]])
@@ -167,7 +187,7 @@ export function baeume() {
   zy.computeVertexNormals(); kontur(zy); farbe(zy, '#fff');
   const zs = verbinde([teil(new THREE.CylinderGeometry(0.18, 0.25, 1.6, 6), '#6d503d', [0, 0.7, 0])]);
   gruppe.add(schar(zs, rinde, sorten[3], { linie: tl }), schar(zy, laubMat('#1d3329', '#4f6f4a'), sorten[3], { linie: tl }));
-  return { gruppe, kreise };
+  return { gruppe, kreise: kreise.filter((k) => !k.aus) };
 }
 
 export function bueschel() {

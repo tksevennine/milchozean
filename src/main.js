@@ -11,7 +11,8 @@ import { Zuengeln } from './schlangenkopf.js';
 import { Schaetze } from './schaetze.js';
 import { Figuren } from './figuren.js';
 import { Steuerung } from './steuerung.js';
-import { MANDARA, START, KOPFSEITE, clamp, smooth } from './world.js';
+import { Kurukshetra } from './kurukshetra.js';
+import { MANDARA, START, KOPFSEITE, KURU, clamp, smooth } from './world.js';
 
 const flaeche = document.getElementById('bild'), knopf = document.getElementById('los');
 document.getElementById('rahmen').style.borderImage = `url(${rahmenBild()}) 60 round`;
@@ -24,11 +25,13 @@ initPaint();
 const wald = baeume(), berg = mandara(), schild = kurma(), drehpunkt = new THREE.Group();
 drehpunkt.position.set(MANDARA.x, 0, MANDARA.z); drehpunkt.add(berg);
 const wasser = meer(), kaemme = new Kaemme(), schlange = kopf(), figuren = new Figuren(), zuengeln = new Zuengeln();
-szene.add(boden3d(), himalaya(), wald.gruppe, bueschel(), terrasse(), wasser, kaemme.gruppe, drehpunkt, schild, koerper(), schlange, figuren.gruppe, himmel());
+const berge = himalaya();
+szene.add(boden3d(), berge, wald.gruppe, bueschel(), terrasse(), wasser, kaemme.gruppe, drehpunkt, schild, koerper(), schlange, figuren.gruppe, himmel());
 const schaetze = new Schaetze(kamera, figuren); szene.add(schaetze.gruppe);
+const kuru = new Kurukshetra(); szene.add(kuru.gruppe);
 wasser.material.uniforms.uKopf.value.set(KOPF.x, KOPF.z);
 
-const st = new Steuerung(kamera, flaeche, [...wald.kreise, ...SAEULEN, ...figuren.kreise()]);
+const st = new Steuerung(kamera, flaeche, [...wald.kreise, ...SAEULEN, ...figuren.kreise(), ...kuru.kreise()]);
 const blickZu = (x, z, vx, vz) => Math.atan2(-(x - vx), -(z - vz));
 st.setze(START.x, START.z, blickZu(MANDARA.x, MANDARA.z, START.x, START.z) , 0.02);
 
@@ -47,12 +50,20 @@ addEventListener('resize', groesse); groesse();
 const q = { zeit: 0, wucht: 0, takt: 0, an: false, zug: 0 };
 const TAKT = 9.5, WEG = 7;
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+const ABEND = new THREE.Vector3(1.05, 0.985, 0.9), STAUB = new THREE.Color('#dcc39a'), SONNE = U.uSonne.value.clone(), SONNE_FELD = new THREE.Vector3(0.1, 0.6, -0.72); let warSued = false;
 function welt(dt, sofort) {
   q.zeit += dt; U.uZeit.value = q.zeit;
   // Nähe: Terrasse und Landzungen. Hysterese, damit es am Rand nicht flackert
   const nah = Math.min(Math.hypot(st.pos.x, st.pos.z + 95), Math.hypot(Math.abs(st.pos.x) - 60, st.pos.z + 185) - 25);
   const terr = Math.abs(st.pos.x) < 5 && st.pos.z < -82 && st.pos.z > -114;
-  schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht);
+  // Südlich des Tals: die Schatzfolge ruht, bis man zurückkommt. Der Himalaya bleibt fern, auch wenn man auf ihn zugeht
+  const suedlich = st.pos.z > 200; berge.position.z = Math.max(0, st.pos.z - 150);
+  if (!suedlich) { if (warSued) { kuru.zeige(null); schaetze.tafelNr = -1; } schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht); }
+  else if (!warSued) document.getElementById('tafel').classList.remove('da');
+  warSued = suedlich; kuru.schritt(dt, q.zeit, kamera, suedlich && st.aktiv);
+  U.uStimmung.value.copy(schaetze.stimmung).lerp(ABEND, kuru.tiefe); U.uDunst.value.set(DUNST).lerp(STAUB, kuru.tiefe);
+  U.uSonne.value.copy(SONNE).lerp(SONNE_FELD, kuru.tiefe).normalize(); // auf dem Feld kommt das Mallicht von vorn, damit Gesichter lesbar bleiben
+  berge.scale.y = 1 - 0.36 * kuru.tiefe; berge.children.forEach((b, i) => (b.material.uniforms.uFern.value = [0.6, 0.75][i] * (1 - 0.48 * kuru.tiefe)));
   const { wild, rueck, ende, rast } = schaetze, glatt = smooth(0, 1, ende);
   q.an = schaetze.laeuft || (q.an ? nah < 75 : nah < 42);
   const ziel = q.an ? 1 : 0; q.wucht += clamp(ziel - q.wucht, -dt / 6, dt / 4.5);
@@ -73,7 +84,8 @@ function welt(dt, sofort) {
   const k = schlange.userData.kopf; k.rotation.y = schlange.userData.gier + 0.12 * Math.sin(q.zeit * 0.4); k.rotation.x = 0.2 + 0.05 * Math.sin(q.zeit * 0.63);
   zuengeln.schritt(dt, w, k.userData.kiefer);
   kaemme.schritt(dt);
-  figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort, rueck, rast, schaetze);
+  figuren.gruppe.visible = kamera.position.z < 300; // jenseits der Hügel unsichtbar klein
+  if (!suedlich || sofort) figuren.schritt(dt, q.zeit, versatz, q.zug, w, sofort, rueck, rast, schaetze);
 }
 
 let vorher = 0, laeuft = false; const messung = [];
@@ -99,7 +111,7 @@ async function vorbereiten() {
   // Einmal alles ungeklippt und mit den noch verborgenen Schätzen zeichnen: lädt Geometrien und Texturen vorab in die Grafikkarte
   const ziel = new THREE.WebGLRenderTarget(64, 64), merk = [];
   szene.traverse((o) => { if (o.isMesh) { merk.push([o, o.frustumCulled]); o.frustumCulled = false; } });
-  schaetze.gruppe.traverse((o) => { if (!o.visible) { merk.push([o, o.frustumCulled, 1]); o.visible = true; } });
+  for (const g of [schaetze.gruppe, kuru.gruppe]) g.traverse((o) => { if (!o.visible) { merk.push([o, o.frustumCulled, 1]); o.visible = true; } });
   await renderer.compileAsync(szene, kamera);
   renderer.setRenderTarget(ziel); renderer.render(szene, kamera); renderer.setRenderTarget(null); ziel.dispose();
   for (const [o, f, aus] of merk) { o.frustumCulled = f; if (aus) o.visible = false; }
@@ -112,12 +124,16 @@ vorbereiten().then(() => {
     document.getElementById('start').classList.add('weg'); knopf.blur(); st.aktiv = true; if (!matchMedia('(pointer: coarse)').matches) st.fange();
     laeuft = true; vorher = performance.now(); requestAnimationFrame(bildlauf);
   };
+  const zumFeld = () => { st.setze(KURU.x, KURU.blick, Math.PI, -0.09); kuru.vonVorn(); };
+  const knopf2 = document.getElementById('los2'); knopf2.hidden = false; knopf2.addEventListener('click', () => { zumFeld(); los(); });
   knopf.addEventListener('click', los);
   addEventListener('keydown', (e) => {
     if (!st.aktiv || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.code === 'KeyR') schaetze.vonVorn();
+    if (e.code === 'KeyR') { if (st.pos.z > 200) kuru.vonVorn(); else schaetze.vonVorn(); }
+    if (/^(?:Digit|Numpad)6$/.test(e.code)) zumFeld();
+    if (/^(?:Digit|Numpad)7$/.test(e.code)) { st.setze(KURU.huegel.x, KURU.huegel.z, Math.PI + 0.4, 0.07); kuru.vonVorn(); }
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) schaetze.springe(+n[1] - 1);
   });
   // Haken für die Screenshot-Prüfung
-  window.__welt = { THREE, schaetze, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
+  window.__welt = { THREE, U, schaetze, kuru, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: () => renderer.render(szene, kamera), schaerfe: () => schaerfe, M, VU, wasserY };
 });

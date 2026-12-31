@@ -4,6 +4,9 @@ export const KOPFSEITE = -1; // -1: Kopf und Asuras im Westen (links), 1: im Ost
 export const TERRASSE = { zSued: -85, zNord: -95, halb: 4.6, y: 9.5, stufe: 0.35, tritt: 0.62, stufen: 34, treppeHalb: 3.3 };
 export const START = { x: 46, z: 128 };
 
+// Kurukshetra: Ebene hinter einem Pass in den südlichen Hügeln. Der Wagen steht in der Mitte zwischen den Heeren.
+export const KURU = { x: 0, z: 455, halb: 34, blick: 357, huegel: { x: -5.5, z: 439 }, nord: 398, sued: 760 };
+
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -44,6 +47,19 @@ export function hangAbstand(x, z) {
   return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
 }
 
+// Weg vom Startpunkt über den Pass zur Ebene
+export const wegX = (z) => 46 * (1 - smooth(185, 335, z));
+const wegY = (z) => (z < 350 ? mix(3, 23, smooth(178, 335, z)) : mix(23, 2.4, smooth(352, 432, z)));
+
+// Widerstand der Hügel, 0 frei bis 1 fest. Frei sind Tal, Passweg und das Feld zwischen den Heeren
+export function grenze(x, z) {
+  const tal = smooth(3, 34, hangAbstand(x, z));
+  if (z < 150 || tal === 0) return tal;
+  const pass = Math.max(smooth(6, 15, Math.abs(x - wegX(z))), smooth(425, 440, z));
+  const feld = Math.max(smooth(KURU.halb - 9, KURU.halb - 2, Math.abs(x)), 1 - smooth(KURU.nord, KURU.nord + 14, z), smooth(KURU.sued - 90, KURU.sued, z));
+  return Math.min(tal, pass, feld);
+}
+
 export function treppeY(z) {
   const T = TERRASSE;
   if (z > T.zNord) return T.y;
@@ -56,7 +72,11 @@ export function gelaende(x, z) {
   h += smooth(20, 70, s) * (0.6 + 2.2 * fbm(x * 0.013 + 4, z * 0.013));
   h += 6 * Math.exp(-((x / 24) ** 2) - ((z + 84) / 22) ** 2);
   const d = hangAbstand(x, z);
-  h += smooth(-12, 120, d) * (16 + 21 * fbm(x * 0.011 + 9, z * 0.011)) * smooth(-4, 60, s);
+  h += smooth(-12, 120, d) * (16 + 21 * fbm(x * 0.011 + 9, z * 0.011)) * smooth(-4, 60, s) * (1 - smooth(300, 400, z));
+  // Unter den Heeren steigt der Boden sacht an, wie in der gekippten Perspektive der Miniaturen: So sieht man die hinteren Reihen
+  if (z > 415 && z < 465) h += 3.4 * Math.exp(-(((x - KURU.huegel.x) / 6) ** 2) - ((z - KURU.huegel.z) / 5.5) ** 2); // kleine Kuppe: von hier sieht man den beiden ins Gesicht
+  if (z > 395) h += smooth(395, 450, z) * (0.11 * clamp(Math.abs(x) - KURU.halb + 4, 0, 190) + 0.03 * clamp(z - 520, 0, 1100));
+  if (z > 165 && z < 450) h = mix(h, wegY(z), (1 - smooth(9, 36, Math.abs(x - wegX(z)))) * smooth(165, 200, z) * (1 - smooth(425, 450, z)));
   if (z < TERRASSE.zNord + 3) {
     const unter = treppeY(Math.min(z, TERRASSE.zNord) - 0.7) - 0.5;
     if (h > unter) h = mix(unter, h, smooth(4.2, 9, Math.abs(x)));
