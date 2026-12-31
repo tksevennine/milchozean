@@ -20,15 +20,26 @@ AUSSPRACHE = {
     'Bhujyu': 'Budschju',
     'Ushasta': 'Uschasta',
     'Shakalya': 'Schakalja',
+    'Nachiketa': 'Natschiketa',
+    'Shiva': 'Schiwa',
+    'Krishna': 'Krischna',
+    'Arjuna': 'Ardschuna',
+    'Vishnu': 'Wischnu',
+    'Kailash': 'Kailasch',
+    'Vaitarani': 'Waitarani',
+    'Parvati': 'Parwati',
+    'Ganesha': 'Ganescha',
+    'Devas': 'Dewas',
 }
 
 def gesprochen(t):
     for a, b in AUSSPRACHE.items(): t = re.sub(rf'\b{a}(s?)\b', rf'{b}\1', t)
-    return t.replace('„', '').replace('“', '').replace(' – ', ' … ')
+    return t.replace('„', '').replace('“', '').replace(' –\n', '. ').replace(' – ', ' … ')
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument('szene'); p.add_argument('--modell', default='openbmb/VoxCPM2'); p.add_argument('--neu', default=''); p.add_argument('--saat', type=int, default=1); a = p.parse_args()
     texte = [t.replace("\\'", "'") for t in re.findall(r"text: '((?:[^'\\]|\\.)*)'", (W / f'src/{a.szene}.js').read_text())]
+    if a.szene == 'schaetze': texte.append('Samudra Manthan –\nDas Quirlen des Milchozeans')  # die Schlusstafel hat nur einen Titel
     liste = W / 'stimme/stimmen.json'; js = json.loads(liste.read_text()); neu = {int(n) for n in a.neu.split(',') if n}
     offen = [(i, t) for i, t in enumerate(texte) if i in neu or t not in js]
     if not offen: return print('Alles eingesprochen.')
