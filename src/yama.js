@@ -2,6 +2,7 @@
 // Eigene Szene, eine Welt für sich: Man erreicht sie durch das Tor im Tal. Gezeichnet wird immer nur eine der beiden Welten.
 import * as THREE from 'three';
 import { YAMA, TERRASSE_Y as P, yamaBoden, gelaende, smooth, clamp, mix } from './world.js';
+import { stimme } from './stimme.js';
 import { U, bild } from './paint.js';
 import { teil, verbinde, dreh } from './geo.js';
 import { haus, vorhof, nachthimmel, weltentor, talTor, flammen } from './yamas-haus.js';
@@ -73,7 +74,7 @@ export class YamaSzene {
   get kapitel() { let n = 0; for (let i = 0; i < T.length; i++) if (this.t >= T[i]) n = i; return n; }
   weiter() { if (!this.laeuft && !this.fertig) return this.vonVorn(); this.springe(this.fertig ? 0 : (this.kapitel + 1) % T.length); }
   zeige(x) {
-    if (x === this.auf) return; this.auf = x; this.tafel.classList.toggle('da', !!x); if (!x) return; this.tafel.classList.remove('schlicht', 'schluss'); this.tafel.querySelector('h2').textContent = x.titel; this.tafel.querySelector('p').textContent = x.text;
+    if (x === this.auf) return; this.auf = x; stimme.sage(x?.text ?? null); this.tafel.classList.toggle('da', !!x); if (!x) return; this.tafel.classList.remove('schlicht', 'schluss'); this.tafel.querySelector('h2').textContent = x.titel; this.tafel.querySelector('p').textContent = x.text;
     if (x.vers) { const s = document.createElement('small'); s.textContent = `Katha Upanishad ${x.vers}`; this.tafel.querySelector('p').append(s); }
   }
   // vor das Haus stellen
@@ -91,7 +92,7 @@ export class YamaSzene {
   schritt(dt, zeit, kam, aktiv) {
     const x = kam.position.x - YAMA.x, z = kam.position.z - YAMA.z, da = aktiv && z < FERN && Math.abs(x) < 24;
     if (da && !this.laeuft && !this.fertig) this.vonVorn();
-    if (da && this.laeuft) { this.t += dt; if (this.t >= ENDE) { this.t = ENDE; this.laeuft = false; this.fertig = true; } }
+    if (da && this.laeuft) { const k = KAPITEL[this.kapitel]; this.t += stimme.schritt(dt, k.text, k.d - 1.1, k.t + k.d - 0.6 - this.t); if (this.t >= ENDE) { this.t = ENDE; this.laeuft = false; this.fertig = true; } }
     const k = KAPITEL[this.kapitel], im = this.t - k.t; if (aktiv) this.zeige(this.laeuft && da ? (im > 0.5 && im < k.d - 0.6 ? k : null) : !this.laeuft && !this.fertig ? GRUSS : null);
     this.stelle(this.t, zeit, dt, this.sprung); this.sprung = false;
     U.uStimmung.value.copy(this.stimmung); U.uSonne.value.set(0.42, 0.6, 0.68).normalize();

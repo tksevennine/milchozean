@@ -1,6 +1,7 @@
 // Shiva Purana: Wie Ganesha zu seinem Elefantenkopf kam. Schauplatz ist Parvatis Palast am Fuß des Kailash.
 import * as THREE from 'three';
 import { KAIL, rng, smooth, clamp, mix } from './world.js';
+import { stimme } from './stimme.js';
 import { U } from './paint.js';
 import { palast, hof, kailash, bodenOrt, SOCKEL } from './palast.js';
 import { shiva, shivaSitzend, parvati, ganesha, gana, elefant } from './ganesha-figuren.js';
@@ -76,7 +77,7 @@ export class GaneshaSzene {
   springe(n) { this.vonVorn(); this.t = T[clamp(n, 0, T.length - 1)] + 0.01; }
   get kapitel() { let n = 0; for (let i = 0; i < T.length; i++) if (this.t >= T[i]) n = i; return n; }
   weiter() { if (!this.laeuft && !this.fertig) return this.vonVorn(); this.springe(this.fertig ? 0 : (this.kapitel + 1) % T.length); }
-  zeige(x) { if (x === this.auf) return; this.auf = x; this.tafel.classList.toggle('da', !!x); if (!x) return; this.tafel.classList.remove('schlicht', 'schluss'); this.tafel.querySelector('h2').textContent = x.titel; this.tafel.querySelector('p').textContent = x.text; }
+  zeige(x) { if (x === this.auf) return; this.auf = x; stimme.sage(x?.text ?? null); this.tafel.classList.toggle('da', !!x); if (!x) return; this.tafel.classList.remove('schlicht', 'schluss'); this.tafel.querySelector('h2').textContent = x.titel; this.tafel.querySelector('p').textContent = x.text; }
 
   // hier: der Spieler ist westlich des Tals, die Tafel gehört dann dieser Szene
   schritt(dt, zeit, kam, hier) {
@@ -85,7 +86,7 @@ export class GaneshaSzene {
     const da = hier && p.x < KAIL.x + 47 && Math.abs(p.z - KAIL.z) < 30;
     if (da && !this.laeuft && !this.fertig) this.vonVorn();
     if (hier && p.x > -230 && this.fertig) { this.fertig = false; this.laeuft = false; this.t = 0; this.sprung = true; } // wer wiederkommt, sieht die Geschichte neu
-    if (da && this.laeuft) { this.t += dt; if (this.t >= ENDE) { this.t = ENDE; this.laeuft = false; this.fertig = true; } }
+    if (da && this.laeuft) { const k = KAPITEL[this.kapitel]; this.t += stimme.schritt(dt, k.text, k.d - 1.2, k.t + k.d - 0.7 - this.t); if (this.t >= ENDE) { this.t = ENDE; this.laeuft = false; this.fertig = true; } }
     if (hier) { const k = KAPITEL[this.kapitel], im = this.t - k.t; this.zeige(this.laeuft && da ? (im > 0.5 && im < k.d - 0.7 ? k : null) : !this.laeuft && !this.fertig && p.x < -262 ? GRUSS : null); }
     this.stelle(this.t, zeit, dt, this.sprung); this.sprung = false;
   }

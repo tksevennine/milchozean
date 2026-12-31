@@ -9,7 +9,7 @@ const nur = process.argv[2]?.split(',') ?? Object.keys(B), port = 5210 + Math.fl
 const s = await createServer({ server: { port }, logLevel: 'error' }); await s.listen();
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: +(process.env.DPR ?? 1) });
 p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU|KHR/.test(m.text()) && console.log(m.type(), m.text().slice(0, 1800))); p.on('pageerror', (e) => console.log('FEHLER', e.stack));
-await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.__welt, null, { timeout: 60000 }); await p.addStyleTag({ content: '#start{display:none!important} #tafel{transition:none!important}' });
+await p.goto(`http://localhost:${port}/?stumm`); await p.waitForFunction(() => window.__welt, null, { timeout: 60000 }); await p.addStyleTag({ content: '#start{display:none!important} #tafel{transition:none!important}' });
 for (const n of nur) {
   await p.evaluate(([m, t]) => { const w = window.__welt; w.st.setze(0, -93, 0, 0.05); w.q.wucht = 1; w.q.takt = 0; w.schaetze.springe(m); w.schaetze.ende = 0; for (const k of ["rueck", "rast", "jubel", "schau", "schatten"]) w.schaetze[k] = 0; w.schaetze.stimmung.set(1, 1, 1); w.welt(0, true); for (let i = 0; i < t; i += 0.05) w.welt(0.05); w.zeige(); }, B[n]);
   await p.evaluate(() => new Promise((r) => { window.__welt.zeige(); requestAnimationFrame(r); })); await p.screenshot({ path: `shots/s${n}${process.env.ZUSATZ ?? ''}.png` });

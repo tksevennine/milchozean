@@ -1,6 +1,7 @@
 // Die vier Schätze: Ablauf, gemalte Gestalten als Ausschnitte, Schaum, Leuchten, Gift, Blütenblätter, Texttafel.
 // Alles ergibt sich aus (moment, t). Deshalb kann man jederzeit springen oder von vorn beginnen.
 import * as THREE from 'three';
+import { stimme } from './stimme.js';
 import { mix, smooth, clamp, rng } from './world.js';
 import { GLSL, U, malfarbe, tusche, bild as gemalt } from './paint.js';
 import { V, farbe, kontur, teil, verbinde, dreh } from './geo.js';
@@ -203,7 +204,8 @@ export class Schaetze {
     if (aufTerrasse && !this.lauf && !this.vorbei) this.vonVorn();
     if (this.lauf && this.moment < 0) { if (wucht > 0.98) this.warten += dt; if (this.warten > WARTEN) { this.moment = 0; this.t = 0; } }
     else if (this.lauf) {
-      this.t += dt; const M = MOMENTE[Math.min(3, this.moment)];
+      const M = MOMENTE[Math.min(3, this.moment)], von = this.moment ? M.auf[0] : 2.5, bis = M.ab[1] - 0.6, x = this.moment < 4 ? { text: M.text, von, bis } : TAFELN.find((x) => this.t < x.bis);
+      this.t += x && this.t >= x.von ? stimme.schritt(dt, x.text ?? x.titel, x.bis - x.von, x.bis - this.t) : dt;
       if (this.moment < 4 ? this.t > M.ab[1] + (this.moment < 3 ? PAUSE : 5) : this.t > FIN.schluss) { if (this.moment < 4) { this.moment++; this.t = 0; } else { this.lauf = false; this.vorbei = true; } }
     }
     const n = this.moment, t = this.vorbei ? 1e3 : this.t, M = MOMENTE[clamp(n, 0, 3)], fin = n === 4, an = n >= 0 && !fin, auf = an ? smooth(M.auf[0], M.auf[1], t) : 0, ab = an ? smooth(M.ab[0], M.ab[1], t) : 0;
@@ -273,7 +275,7 @@ export class Schaetze {
     // Texttafel: vom Aufsteigen bis die Gestalt ihren Platz hat
     let nr = an && !this.vorbei && t > (n === 0 ? 2.5 : M.auf[0]) && t < M.ab[1] - 0.6 ? n : -1;
     if (fin && !this.vorbei) { nr = TAFELN.findIndex((x) => t > x.von && t < x.bis); if (nr >= 0) nr += 4; }
-    if (nr !== this.tafelNr) { this.tafelNr = nr; this.tafel.classList.toggle('da', nr >= 0); if (nr >= 0) { const x = nr < 4 ? M : TAFELN[nr - 4]; this.tafel.classList.toggle('schlicht', !x.titel); this.tafel.classList.toggle('schluss', !x.text); this.tafel.querySelector('h2').textContent = x.titel ?? ''; this.tafel.querySelector('p').textContent = x.text ?? ''; } }
+    if (nr !== this.tafelNr) { this.tafelNr = nr; const y = nr < 0 ? null : nr < 4 ? M : TAFELN[nr - 4]; stimme.sage(y ? y.text ?? y.titel : null); this.tafel.classList.toggle('da', nr >= 0); if (nr >= 0) { const x = nr < 4 ? M : TAFELN[nr - 4]; this.tafel.classList.toggle('schlicht', !x.titel); this.tafel.classList.toggle('schluss', !x.text); this.tafel.querySelector('h2').textContent = x.titel ?? ''; this.tafel.querySelector('p').textContent = x.text ?? ''; } }
   }
 
   // Wie weit ein Deva bei x schon vom Licht des Amrita beschienen ist

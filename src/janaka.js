@@ -1,6 +1,7 @@
 // Brihadaranyaka Upanishad, Buch 3: Yajnavalkya am Hof König Janakas, die tausend Kühe und das Streitgespräch.
 import * as THREE from 'three';
 import { JAN, smooth, clamp, mix, hofY } from './world.js';
+import { stimme } from './stimme.js';
 import { U, GLSL } from './paint.js';
 import { teil, verbinde } from './geo.js';
 import { Herde, GEHEGE } from './kuehe.js';
@@ -108,7 +109,7 @@ export class JanakaSzene {
   get kapitel() { let n = 0; for (let i = 0; i < T.length; i++) if (this.t >= T[i]) n = i; return n; }
   weiter() { if (!this.laeuft && !this.fertig) return this.vonVorn(); this.springe(this.fertig ? 0 : (this.kapitel + 1) % T.length); }
   zeige(x) {
-    if (x === this.auf) return; this.auf = x; this.tafel.classList.toggle('da', !!x); if (!x) return;
+    if (x === this.auf) return; this.auf = x; stimme.sage(x?.text ?? null); this.tafel.classList.toggle('da', !!x); if (!x) return;
     this.tafel.classList.remove('schlicht', 'schluss'); this.tafel.querySelector('h2').textContent = x.titel; this.tafel.querySelector('p').textContent = x.text;
     if (x.vers) { const s = document.createElement('small'); s.textContent = `Brihadaranyaka Upanishad ${x.vers}`; this.tafel.querySelector('p').append(s); }
   }
@@ -120,7 +121,7 @@ export class JanakaSzene {
     const da = hier && p.x > JAN.x - 62 && Math.abs(p.z - JAN.z) < 30;
     if (da && !this.laeuft && !this.fertig) this.vonVorn();
     if (hier && p.x < 215 && this.fertig) { this.fertig = false; this.laeuft = false; this.t = 0; this.sprung = true; } // wer wiederkommt, sieht alles neu
-    if (da && this.laeuft) { this.t += dt; if (this.t >= ENDE) { this.t = ENDE; this.laeuft = false; this.fertig = true; } }
+    if (da && this.laeuft) { const k = KAPITEL[this.kapitel]; this.t += stimme.schritt(dt, k.text, k.d - 1.1, k.t + k.d - 0.6 - this.t); if (this.t >= ENDE) { this.t = ENDE; this.laeuft = false; this.fertig = true; } }
     if (this.fertig) this.t += dt * (this.t < ENDE + 60 ? 1 : 0); // die letzten Kühe ziehen noch über den Kamm
     if (hier) { const k = KAPITEL[this.kapitel], im = this.t - k.t; this.zeige(this.laeuft && da ? (im > 0.5 && im < k.d - 0.6 ? k : null) : !this.laeuft && !this.fertig && p.x > 225 ? GRUSS : null); }
     this.auge.set(p.z - JAN.z, p.y - JAN.y, JAN.x - p.x); kam.getWorldDirection(this.vorn); this.vorn.set(this.vorn.z, 0, -this.vorn.x).normalize();

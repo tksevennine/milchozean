@@ -9,7 +9,7 @@ const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-un
 let schlecht = 0; const ok = (n, w, i = '') => { console.log(w ? 'ok    ' : 'FEHLER', n, i); if (!w) schlecht++; };
 const p = await b.newPage({ viewport: { width: 640, height: 360 } }); const fehler = [];
 p.on('pageerror', (e) => fehler.push(e.message)); p.on('console', (m) => m.type() === 'error' && fehler.push(m.text()));
-await p.goto('http://localhost:5197/'); await p.waitForFunction(() => window.__welt);
+await p.goto('http://localhost:5197/?stumm'); await p.waitForFunction(() => window.__welt);
 await p.screenshot({ path: 'shots/startseite.png' });
 await p.click('#los'); await p.waitForTimeout(500);
 const pos = (q = p) => q.evaluate(() => { const w = window.__welt; return { x: w.st.pos.x, z: w.st.pos.z, y: w.st.y, gier: w.st.gier, wucht: w.q.wucht, flug: w.st.flug, dy: 0 }; });
@@ -87,7 +87,7 @@ const jz = await p.evaluate(() => { const w = window.__welt, m = w.schaetze.t; w
 await p.keyboard.press('Digit0'); await vor(2); const j0 = await tafel(); await p.keyboard.press('Digit8'); await vor(2); const j8 = await tafel(); await p.keyboard.press('Digit4'); ok('Taste 0 zum Hof, 8 weiter zum Palast', j0 === 'Janakas Opferfest' && j8 === 'Parvati formt einen Sohn', `${j0}, ${j8}`);
 ok('keine Fehler in der Konsole', !fehler.length, fehler.join(' | ').slice(0, 400));
 await p.close();
-const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), h = await ctx.newPage(); await h.goto('http://localhost:5197/'); await h.waitForFunction(() => window.__welt);
+const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), h = await ctx.newPage(); await h.goto('http://localhost:5197/?stumm'); await h.waitForFunction(() => window.__welt);
 await h.screenshot({ path: 'shots/handy-start.png' }); await h.tap('#los'); await h.waitForTimeout(1500);
 const cdp = await ctx.newCDPSession(h), t = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
 a = await pos(h); await t('touchStart', [{ x: 90, y: 480, id: 1 }]); await t('touchMove', [{ x: 90, y: 425, id: 1 }]); await h.waitForTimeout(1200);

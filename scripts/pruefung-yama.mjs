@@ -8,7 +8,7 @@ const s = await createServer({ server: { port: P }, logLevel: 'error' }); await 
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let schlecht = 0; const ok = (n, w, i = '') => { console.log(w ? 'ok    ' : 'FEHLER', n, i); if (!w) schlecht++; };
 const p = await b.newPage({ viewport: { width: 960, height: 540 } }), fehler = []; p.on('pageerror', (e) => fehler.push(e.message)); p.on('console', (m) => m.type() === 'error' && fehler.push(m.text()));
-await p.goto(`http://localhost:${P}/`); await p.waitForFunction(() => window.__welt); await p.screenshot({ path: 'shots/startseite.png' });
+await p.goto(`http://localhost:${P}/?stumm`); await p.waitForFunction(() => window.__welt); await p.screenshot({ path: 'shots/startseite.png' });
 await p.click('#los5'); await p.waitForTimeout(300); await p.evaluate(() => window.__welt.stopp());
 const tafel = () => p.evaluate(() => { const t = document.querySelector('#tafel'); return t.classList.contains('da') ? t.querySelector('h2').textContent : ''; }), vor = (sek) => p.evaluate((n) => { for (let i = 0; i < n; i++) window.__welt.welt(0.1); }, sek * 10);
 // gehen mit Weltlauf, damit das Tor wirkt; Koordinaten der Oberwelt oder +5000
@@ -29,5 +29,5 @@ const namen = []; for (const k of ['Digit8', 'y', 'Digit6', 'y']) { await p.keyb
 // Blicke auf das Tor im Tal
 await p.addStyleTag({ content: '#start{display:none}' }); await p.evaluate(() => { const w = window.__welt; w.st.setze(27, 142, 2.05, 0.06); for (let i = 0; i < 10; i++) w.welt(0.1); }); await p.waitForTimeout(1600); await p.evaluate(() => new Promise((r) => { window.__welt.zeige(); requestAnimationFrame(r); })); await p.screenshot({ path: 'shots/taltor.png' });
 ok('keine Fehler in der Konsole', !fehler.length, fehler.join(' | ').slice(0, 400)); await p.close();
-const h = await (await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 })).newPage(); await h.goto(`http://localhost:${P}/`); await h.waitForFunction(() => window.__welt); await h.screenshot({ path: 'shots/handy-start-yama.png' }); await h.tap('#los5'); await h.evaluate(() => { const w = window.__welt; w.stopp(); w.yama.springe(10); for (let i = 0; i < 40; i++) w.welt(0.1); }); await h.waitForTimeout(1500); await h.evaluate(() => new Promise((r) => { window.__welt.zeige(); requestAnimationFrame(r); })); await h.screenshot({ path: 'shots/handy-yama.png' });
+const h = await (await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 })).newPage(); await h.goto(`http://localhost:${P}/?stumm`); await h.waitForFunction(() => window.__welt); await h.screenshot({ path: 'shots/handy-start-yama.png' }); await h.tap('#los5'); await h.evaluate(() => { const w = window.__welt; w.stopp(); w.yama.springe(10); for (let i = 0; i < 40; i++) w.welt(0.1); }); await h.waitForTimeout(1500); await h.evaluate(() => new Promise((r) => { window.__welt.zeige(); requestAnimationFrame(r); })); await h.screenshot({ path: 'shots/handy-yama.png' });
 await b.close(); await s.close(); process.exit(schlecht ? 1 : 0);

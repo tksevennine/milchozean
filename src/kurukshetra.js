@@ -1,6 +1,7 @@
 // Bhagavad Gita: Krishna und Arjuna auf dem Streitwagen zwischen den beiden Heeren
 import * as THREE from 'three';
 import { gelaende, wegX, smooth, clamp, KURU } from './world.js';
+import { stimme } from './stimme.js';
 import { U, GLSL, malfarbe, bild } from './paint.js';
 import { teil, verbinde, dreh, V } from './geo.js';
 import { gitaWagen, DECK } from './wagen.js';
@@ -76,7 +77,7 @@ export class Kurukshetra {
   // zurück an den Anfang des Gesprächs
   vonVorn() { this.nr = -1; this.t = 0; this.fertig = false; }
   zeige(x) {
-    if (x === this.auf) return; this.auf = x; this.tafel.classList.toggle('da', !!x); if (!x) return;
+    if (x === this.auf) return; this.auf = x; stimme.sage(x?.text ?? null); this.tafel.classList.toggle('da', !!x); if (!x) return;
     this.tafel.classList.remove('schlicht', 'schluss'); this.tafel.querySelector('h2').textContent = x.titel; this.tafel.querySelector('p').textContent = x.text;
     if (x.vers) { const s = document.createElement('small'); s.textContent = `Bhagavad Gita ${x.vers}`; this.tafel.querySelector('p').append(s); }
   }
@@ -91,7 +92,8 @@ export class Kurukshetra {
     this.an = nah;
     let x = null;
     if (nah && !this.fertig) {
-      this.t += dt; const n = Math.floor(this.t / (DAUER + PAUSE)), im = this.t - n * (DAUER + PAUSE);
+      { const n = Math.floor(this.t / (DAUER + PAUSE)); this.t += stimme.schritt(dt, GESPRAECH[n]?.text, DAUER, n * (DAUER + PAUSE) + DAUER + 0.6 - this.t); }
+      const n = Math.floor(this.t / (DAUER + PAUSE)), im = this.t - n * (DAUER + PAUSE);
       if (n >= GESPRAECH.length) this.fertig = true; else { this.nr = n; if (im > 0.6 && im < DAUER + 0.6) x = GESPRAECH[n]; }
     } else if (hier && !nah && z > KURU.blick - 26 && z < KURU.blick + 26) x = GRUSS;
     if (hier) this.zeige(x);

@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const s = await createServer({ server: { port: 5196 }, logLevel: 'error' }); await s.listen();
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 }); p.on('pageerror', (e) => { console.log('FEHLER', e.stack); process.exit(1); });
-await p.goto('http://localhost:5196/'); await p.waitForFunction(() => window.__welt, null, { timeout: 50000 });
+await p.goto('http://localhost:5196/?stumm'); await p.waitForFunction(() => window.__welt, null, { timeout: 50000 });
 await p.screenshot({ path: 'shots/gita-start.png' });
 await p.evaluate(() => { const w = window.__welt; w.st.aktiv = true; document.getElementById('start').style.display = 'none'; });
 for (const [n, taste, sek] of [['gita-feld', 'Digit6', 2], ['gita-arjuna', 'Digit7', 26], ['gita-krishna', 'Digit7', 48]]) {

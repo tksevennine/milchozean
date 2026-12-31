@@ -21,7 +21,7 @@ const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-un
 const p = await b.newPage({ viewport: { width: W, height: H } });
 p.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(m.type(), m.text().slice(0, 1800)));
 p.on('pageerror', (e) => { console.log('FEHLER', e.stack); process.exit(1); });
-const t0 = Date.now(); await p.goto(`http://localhost:${process.env.PORT ?? 5199}/`); await p.waitForFunction(() => window.__welt, null, { timeout: 120000 }); console.log('bereit nach', Date.now() - t0, 'ms');
+const t0 = Date.now(); await p.goto(`http://localhost:${process.env.PORT ?? 5199}/?stumm`); await p.waitForFunction(() => window.__welt, null, { timeout: 120000 }); console.log('bereit nach', Date.now() - t0, 'ms');
 await p.addStyleTag({ content: '#start{display:none!important}' });
 for (const n of nur) {
   const info = await p.evaluate(([x, z, g, k, h, v]) => {

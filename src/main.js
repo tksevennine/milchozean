@@ -10,6 +10,7 @@ import { koerper, kopf, VU, BAHN, punkt } from './vasuki.js';
 import { Zuengeln } from './schlangenkopf.js';
 import { Schaetze } from './schaetze.js';
 import { Figuren } from './figuren.js';
+import { stimme } from './stimme.js';
 import { Steuerung } from './steuerung.js';
 import { Kurukshetra } from './kurukshetra.js';
 import { GaneshaSzene } from './ganesha.js';
@@ -57,12 +58,13 @@ const q = { zeit: 0, wucht: 0, takt: 0, an: false, zug: 0 };
 const TAKT = 9.5, WEG = 7;
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 const ABEND = new THREE.Vector3(1.05, 0.985, 0.9), STAUB = new THREE.Color('#dcc39a'), SONNE = U.uSonne.value.clone(), SONNE_FELD = new THREE.Vector3(0.1, 0.6, -0.72), SONNE_HOF = new THREE.Vector3(-0.6, 0.62, 0.42); let warSued = false, warWest = false, warOst = false;
+const tafelWeg = () => { document.getElementById('tafel').classList.remove('da'); stimme.sage(null); };
 function welt(dt, sofort) {
   q.zeit += dt; U.uZeit.value = q.zeit;
   if (st.aktiv) yama.durchsTor(st);
   const drueben = st.pos.x > YAMA.ab;
   if (drueben !== yama.drin) { // Weltenwechsel: Die Tafel gehört dann der anderen Seite
-    yama.drin = drueben; document.getElementById('tafel').classList.remove('da'); yama.auf = null;
+    yama.drin = drueben; tafelWeg(); yama.auf = null;
     if (!drueben) { yama.verlasse(); schaetze.tafelNr = -1; kuru.auf = gan.auf = jan.auf = null; }
   }
   if (drueben) return yama.schritt(dt, q.zeit, kamera, st.aktiv);
@@ -75,10 +77,10 @@ function welt(dt, sofort) {
   const oestlich = !suedlich && st.pos.x > 195; // im Osten gehört sie Yajnavalkya an Janakas Hof
   if (warOst && !oestlich) { jan.zeige(null); schaetze.tafelNr = -1; kuru.auf = null; gan.auf = null; }
   if (warWest && !westlich) { gan.zeige(null); schaetze.tafelNr = -1; kuru.auf = null; }
-  if (westlich) { if (!warWest) { document.getElementById('tafel').classList.remove('da'); gan.auf = null; } }
-  else if (oestlich) { if (!warOst) { document.getElementById('tafel').classList.remove('da'); jan.auf = null; } }
+  if (westlich) { if (!warWest) { tafelWeg(); gan.auf = null; } }
+  else if (oestlich) { if (!warOst) { tafelWeg(); jan.auf = null; } }
   else if (!suedlich) { if (warSued) { kuru.zeige(null); schaetze.tafelNr = -1; } schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht); }
-  else if (!warSued) document.getElementById('tafel').classList.remove('da');
+  else if (!warSued) tafelWeg();
   warSued = suedlich; warWest = westlich; warOst = oestlich; jan.schritt(dt, q.zeit, kamera, oestlich && st.aktiv); gan.schritt(dt, q.zeit, kamera, westlich && st.aktiv); kuru.schritt(dt, q.zeit, kamera, suedlich && st.aktiv);
   if (!suedlich && !westlich && !oestlich && schaetze.tafelNr < 0) yama.zeige(st.aktiv ? yama.amTor(st.pos) : null); else yama.auf = null;
   U.uStimmung.value.copy(schaetze.stimmung).lerp(ABEND, kuru.tiefe); if (gan.tiefe > 0) U.uStimmung.value.multiply(tmpA.set(1, 1, 1).lerp(gan.stimmung, gan.tiefe)); if (jan.tiefe > 0) U.uStimmung.value.multiply(tmpA.set(1, 1, 1).lerp(jan.stimmung, jan.tiefe)); U.uDunst.value.set(DUNST).lerp(STAUB, kuru.tiefe);
@@ -143,8 +145,11 @@ vorbereiten().then(() => {
   const los = () => {
     if (laeuft) return;
     document.getElementById('start').classList.add('weg'); knopf.blur(); st.aktiv = true; if (!matchMedia('(pointer: coarse)').matches) st.fange();
+    stimme.wecke(); ton.hidden = !stimme.gibtEs;
     laeuft = true; vorher = performance.now(); requestAnimationFrame(bildlauf);
   };
+  const ton = document.getElementById('ton'), tonText = () => { ton.firstChild.textContent = stimme.an ? 'Stimme an' : 'Stimme aus'; ton.setAttribute('aria-pressed', stimme.an); };
+  stimme.beiWechsel = tonText; tonText(); ton.addEventListener('click', () => { stimme.schalte(); ton.blur(); });
   const zumFeld = () => { st.setze(KURU.x, KURU.blick, Math.PI, -0.09); kuru.vonVorn(); };
   const knopf2 = document.getElementById('los2'); knopf2.hidden = false; knopf2.addEventListener('click', () => { zumFeld(); los(); });
   const zumPalast = () => { st.setze(KAIL.x + 24, KAIL.z, Math.PI / 2, 0.045); gan.vonVorn(); };
@@ -156,6 +161,7 @@ vorbereiten().then(() => {
   knopf.addEventListener('click', los);
   addEventListener('keydown', (e) => {
     if (!st.aktiv || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key.toLowerCase() === 'm') stimme.schalte();
     if (e.code === 'KeyR') { if (yama.drin) yama.vonVorn(); else if (st.pos.z > 200) kuru.vonVorn(); else if (st.pos.x < -190) gan.vonVorn(); else if (st.pos.x > 195) jan.vonVorn(); else schaetze.vonVorn(); }
     if (e.key.toLowerCase() === 'y') zuYama(); // e.key, damit es auf deutscher Tastatur die Taste Y ist
     if (e.code === 'KeyN' && yama.drin) yama.weiter();
@@ -168,5 +174,5 @@ vorbereiten().then(() => {
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) schaetze.springe(+n[1] - 1);
   });
   // Haken für die Screenshot-Prüfung
-  window.__welt = { THREE, U, schaetze, kuru, gan, jan, yama, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: male, schaerfe: () => schaerfe, M, VU, wasserY };
+  window.__welt = { THREE, stimme, U, schaetze, kuru, gan, jan, yama, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: male, schaerfe: () => schaerfe, M, VU, wasserY };
 });
