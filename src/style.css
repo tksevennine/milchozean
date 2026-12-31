@@ -40,3 +40,7 @@ button:disabled { background: #a78d74; cursor: wait; }
 /* Überblendung beim Gang durch das Tor zu Yama */
 #blende { position: fixed; inset: 0; pointer-events: none; background: #2a2233; opacity: 0; transition: opacity 1.4s; }
 #blende.zu { opacity: 1; transition: none; }
+/* Niedrige Fenster, etwa ein Handy im Querformat: alle Szenen bleiben erreichbar */
+#start { overflow-y: auto; }
+@media (max-height: 640px) and (min-width: 560px) { #start { padding: 34px; } .blatt { max-width: 640px; padding: 14px 24px 12px; } h1 { font-size: 28px; } .unter { margin: 0 0 10px; font-size: 16px; } #los { display: block; margin: 0 auto; padding: 9px 24px; }
+  button.zweit { display: inline-block; margin: 9px 3px 0; padding: 7px 13px; font-size: 15px; } .hilfe { margin-top: 10px; font-size: 14px; } }
