@@ -13,6 +13,9 @@ export const KAIL = { x: -345, z: 48, y: 26 };
 // Yamas Haus (Katha Upanishad): eine eigene Welt weit abseits, erreichbar durch das Tor im Tal. Die Türschwelle liegt bei (x, z), Front nach Süden
 export const YAMA = { x: 5000, z: 5000, y: 2, ab: 4000, tor: 52, talTor: { x: 14, z: 150 } };
 export const TERRASSE_Y = 1.05, FLUSS = { von: 31, bis: 43 };
+// König Janakas Hof in Videha, östlich des Tals. (x, z) ist die Mitte der Halle, die Front zeigt nach Westen.
+// Örtliches Maß dort: +z zum Betrachter (Westen), +x nach Süden. Rechts liegt das Gehege mit den tausend Kühen.
+export const JAN = { x: 335, z: 12, y: 22 };
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -70,6 +73,15 @@ export function yamaBoden(x, z) {
 }
 const kasten = (x, z, b, z0, z1, w = 5) => Math.max(smooth(b - w, b, Math.abs(x)), 1 - smooth(z0, z0 + w, z), smooth(z1 - w, z1, z));
 const yamaGrenze = (x, z) => Math.min(kasten(x, z, 19, 8, 33.5, 4), kasten(x, z, 1.9, 24, 52, 0.7), kasten(x, z, 12, 41, 56, 4));
+// Weg vom Startpunkt nach Osten zu Janakas Hof
+export const wegOZ = (x) => JAN.z + (128 - JAN.z) * (1 - smooth(46, 170, x));
+const wegOY = (x) => mix(3, JAN.y, smooth(165, 285, x));
+// Hof und Weide im örtlichen Maß: vorn eben, nach hinten und rechts steigt die Weide an wie in der gekippten
+// Perspektive der Miniaturen, damit man die ganze Herde sieht. Hinter dem Kamm verschwindet sie.
+export function hofY(x, z) {
+  const s = Math.min(300, Math.hypot(Math.max(0, x - 22), Math.max(0, -24 - z)));
+  return JAN.y + (0.13 * s * s) / (s + 6) + 0.0006 * s * s - 0.0062 * Math.max(0, s - 185) ** 2;
+}
 
 // Widerstand der Hügel, 0 frei bis 1 fest. Frei sind Tal, Passweg und das Feld zwischen den Heeren
 export function grenze(x, z) {
@@ -79,6 +91,10 @@ export function grenze(x, z) {
   if (x < -130 && z < 150) {
     const q = Math.abs(z - KAIL.z), l = x - KAIL.x; // l: Abstand vor der Palastfront
     return Math.min(tal, Math.max(smooth(5, 13, Math.abs(z - wegZ(x))), smooth(300, 308, -x)), Math.max(smooth(18, 25, q), 1 - smooth(8, 14, l), smooth(50, 58, l)));
+  }
+  if (x > 130 && z < 150) {
+    const lx = z - JAN.z, lz = JAN.x - x;
+    return Math.min(tal, Math.max(smooth(5, 13, Math.abs(z - wegOZ(x))), smooth(296, 304, x)), Math.max(smooth(17, 23, Math.abs(lx)), 1 - smooth(9, 13, lz), smooth(50, 58, lz)));
   }
   if (z < 150) return tal;
   const pass = Math.max(smooth(6, 15, Math.abs(x - wegX(z))), smooth(425, 440, z));
@@ -108,6 +124,11 @@ export function gelaende(x, z) {
     h = mix(h, wegWY(x), (1 - smooth(8, 32, Math.abs(z - KAIL.z))) * smooth(140, 185, -x));
     const dx = Math.max(-385 - x, x + 290, 0), dz = Math.max(Math.abs(z - KAIL.z) - 32, 0);
     h = mix(h, KAIL.y, 1 - smooth(0, 30, Math.hypot(dx, dz)));
+  }
+  if (x > 140 && x < 760 && z < 190) {
+    h = mix(h, wegOY(x), (1 - smooth(8, 32, Math.abs(z - JAN.z))) * smooth(140, 185, x));
+    const lx = z - JAN.z, lz = JAN.x - x, dx = Math.max(-27 - lx, lx - 114, 0), dz = Math.max(lz - 56, -350 - lz, 0);
+    h = mix(h, hofY(lx, lz), 1 - smooth(0, 38, Math.hypot(dx, dz)));
   }
   if (z < TERRASSE.zNord + 3) {
     const unter = treppeY(Math.min(z, TERRASSE.zNord) - 0.7) - 0.5;

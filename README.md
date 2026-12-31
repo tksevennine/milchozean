@@ -15,6 +15,7 @@ npm run build    # fertige Seite in dist/
 **Parvatis Palast:** Vom Startpunkt führt ein Weg nach Westen hinauf zum Fuß des Kailash. Vor dem Palast läuft in zehn Momenten die Geschichte aus der Shiva Purana, wie Ganesha seinen Elefantenkopf bekam. `8` springt zum Palast, `9` zum nächsten Moment, `R` beginnt von vorn.
 
 **Yamas Haus:** Im Tal, südwestlich vom Startpunkt, steht ein Tor. Wer hindurchgeht, kommt in Yamas Welt: über die Brücke zum Haus des Todes, wo in vierzehn Momenten die Geschichte von Nachiketa aus der Katha Upanishad läuft. `Y` springt dorthin, `N` zum nächsten Moment, `R` beginnt von vorn. Durch das Tor jenseits der Brücke geht es zurück.
+**Janakas Hof:** Vom Startpunkt führt ein Weg nach Osten hinauf nach Videha. Dort läuft in dreizehn Momenten das dritte Buch der Brihadaranyaka Upanishad: Yajnavalkya lässt die tausend Kühe mit Gold an den Hörnern forttreiben und besteht das Streitgespräch mit Gargi und den Gelehrten. `0` springt zum Hof, `N` zum nächsten Moment, `R` beginnt von vorn.
 
 ## Aufbau
 
@@ -34,12 +35,15 @@ npm run build    # fertige Seite in dist/
 | `src/palast.js`, `src/ganesha-figuren.js` | Palast, Hof, Kailash; Parvati, Shiva, Ganesha, Ganas, Elefant |
 | `src/yama.js` | Nachiketa und Yama: Texte und Dauer in `KAPITEL`, Wege in `W`, Bewegungen in `stelle`. Eigene Szene (`yama.szene`), gezeichnet wird immer nur eine der beiden Welten |
 | `src/yamas-haus.js`, `src/yama-figuren.js` | Haus, Fluss, Nachthimmel, Tor, Flammen; Yama, Nachiketa, Hunde, Büffel, Versuchungen, Lichtwagen |
+| `src/janaka.js` | Yajnavalkya an Janakas Hof: Texte und Dauer in `KAPITEL`, Wege in `W`, Sprechzeiten in `REDE` |
+| `src/kuehe.js` | die Herde: Kuh, Gehege, Zug zum Tor und über den Hügel |
+| `src/halle.js`, `src/gelehrte.js` | Pfeilerhalle, Hof, Hain; Yajnavalkya, Janaka, Gargi und die Gelehrten |
 | `src/main.js` | Ablauf, Quirl-Takt, Vorkompilieren, automatische Auflösung |
 
 Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der Miniaturen. Sonst sähe man den Strudel vom Ufer aus nur als Strich.
 
 ## Prüfen
 
-`node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/shots-ganesha.mjs` zeigt die Ganesha-Geschichte, `node scripts/shots-yama.mjs` die von Nachiketa. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
+`node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/shots-ganesha.mjs` zeigt die Ganesha-Geschichte, `node scripts/shots-yama.mjs` die von Nachiketa, `node scripts/shots-janaka.mjs` die Szene an Janakas Hof. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
 
 `node scripts/shots.mjs [namen]` macht Screenshots fester Blickpunkte nach `shots/`, `node scripts/pruefung.mjs` testet Steuerung, Grenzen, Quirlen und Touch, `node scripts/pruefung-yama.mjs` Yamas Welt und das Tor. Alle brauchen Playwright mit Chromium, das nicht zu den Abhängigkeiten gehört.

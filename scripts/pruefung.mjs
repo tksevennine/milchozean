@@ -23,7 +23,7 @@ await p.evaluate(() => window.__welt.stopp()); await p.waitForTimeout(400);
 const lauf = (x, z, g, sek) => p.evaluate(([x, z, g, sek]) => { const { st } = window.__welt; st.setze(x, z, (g * Math.PI) / 180); st.taste.clear(); st.taste.add('KeyW'); st.taste.add('ShiftLeft');
   let sprung = 0, yy = 0, y = st.y, v = { x, z }; for (let t = 0; t < sek; t += 1 / 60) { st.schritt(1 / 60); sprung = Math.max(sprung, Math.hypot(st.pos.x - v.x, st.pos.z - v.z)); v = { x: st.pos.x, z: st.pos.z }; yy = Math.max(yy, Math.abs(st.y - y)); y = st.y; }
   const r = { x: st.pos.x, z: st.pos.z, v: Math.hypot(st.v.x, st.v.z), sprung, yy, y: st.y }; st.taste.clear(); return r; }, [x, z, g, sek]);
-for (const [n, x, z, g, t] of [['Süden', 0, 100, 180, 40], ['Westen', -100, 20, 90, 40], ['Osten', 100, 20, -90, 40], ['Südwesten', -80, 80, 135, 40], ['Nordost am Ufer', 120, -60, -45, 40], ['Landzunge', 45, -160, 0, 30]]) {
+for (const [n, x, z, g, t] of [['Süden', 0, 100, 180, 40], ['Westen', -100, 20, 90, 40], ['Osten', 100, -30, -90, 40], ['Südwesten', -80, 80, 135, 40], ['Nordost am Ufer', 120, -60, -45, 40], ['Landzunge', 45, -160, 0, 30]]) {
   const r = await lauf(x, z, g, t); ok(`Grenze ${n}`, Math.abs(r.x) < 215 && r.z < 215 && r.z > -240 && r.sprung < 0.45, `x ${r.x.toFixed(0)} z ${r.z.toFixed(0)}, größter Schritt ${r.sprung.toFixed(2)} m`);
 }
 let r = await lauf(0, -70, 0, 1.75); ok('Terrasse vom Tal aus begehbar', r.y > 10.8, `y ${r.y.toFixed(1)} z ${r.z.toFixed(1)}`);
@@ -71,6 +71,20 @@ await p.keyboard.press('KeyR'); await vor(2); const gr = await p.evaluate(() => 
 await p.keyboard.press('Digit9'); await vor(2); ok('Taste 9 springt weiter', (await tafel()) === 'Der Wächter', await tafel());
 const gz = await p.evaluate(() => { const w = window.__welt, m = w.schaetze.t; w.welt(0.1); const ruht = w.schaetze.t === m; w.st.setze(46, 128); w.welt(0.1); return { ruht, l: w.U.uStimmung.value.distanceTo(w.schaetze.stimmung) }; }); await vor(1); ok('Schätze ruhen beim Palast, danach ist das Tal wie zuvor', gz.ruht && gz.l < 1e-6 && !(await tafel()), JSON.stringify(gz));
 await p.keyboard.press('Digit8'); await vor(2); const g8 = await tafel(); await p.keyboard.press('Digit6'); await vor(1); const g6 = await tafel(); await p.keyboard.press('Digit4'); ok('Taste 8 zum Palast, 6 weiter aufs Schlachtfeld', g8 === 'Parvati formt einen Sohn' && g6 === 'Kurukshetra', `${g8}, ${g6}`);
+// Janakas Hof: Weg nach Osten, Grenzen, Tasten 0, N und R, Ablauf, Herde, Trennung von den anderen Szenen
+r = await lauf(150, 13, -90, 30); ok('Weg nach Osten führt zu Janakas Hof', r.x > 318 && r.x < 330 && r.y > 23 && r.sprung < 0.45, `x ${r.x.toFixed(0)} y ${r.y.toFixed(1)}`);
+for (const [n, g] of [['Norden', 0], ['Süden', 180]]) { r = await lauf(306, 12, g, 15); ok(`Janakas Hof endet im ${n} weich`, Math.abs(r.z - 12) > 14 && Math.abs(r.z - 12) < 25 && r.sprung < 0.45, `z ${r.z.toFixed(0)}`); }
+r = await lauf(306, 12, 90, 20); ok('vom Hof führt der Weg zurück nach Westen', r.x < 200, `x ${r.x.toFixed(0)}`);
+await p.evaluate(() => { const w = window.__welt; w.st.setze(250, 12); w.jan.fertig = false; w.jan.laeuft = false; }); await vor(1); ok('Tafel begrüßt vor Janakas Hof', (await tafel()) === 'Janakas Hof in Videha', await tafel());
+const herde = () => p.evaluate(() => { const h = window.__welt.jan.herde, a = {}; let n = 0; const t = window.__welt.jan.t - 36; for (const q of h.k) if (h.ort(q, Math.max(0, t) / 0.1, a)) n++; return n; });
+await p.keyboard.press('Digit0'); const h0 = await herde(), jf = []; for (let i = 0; i < 182; i++) { await vor(1); const t = await tafel(); if (t && t !== jf.at(-1)) jf.push(t); }
+ok('dreizehn Momente der Reihe nach', jf.length === 13 && jf[1] === 'Tausend Kühe' && jf[9] === 'Der zweite Pfeil' && jf[12] === 'Schweigen', jf.join(' | '));
+await vor(40); const js = await p.evaluate(() => { const j = window.__welt.jan; return { fertig: j.fertig, sha: j.f.shakalya.o.visible, raum: j.raum.visible, pfeile: j.pfeile.some((x) => x.visible) }; }); const h1 = await herde();
+ok('anfangs genau tausend Kühe, am Ende sind alle fort', h0 === 1000 && h1 === 0, `${h0} → ${h1}`); ok('am Ende: Shakalya fort, Himmel wieder klar', js.fertig && !js.sha && !js.raum && !js.pfeile, JSON.stringify(js));
+await p.keyboard.press('KeyR'); await vor(2); ok('R beginnt am Hof von vorn', (await tafel()) === 'Janakas Opferfest' && (await herde()) === 1000, await tafel());
+await p.keyboard.press('KeyN'); await vor(2); ok('N springt zum nächsten Moment', (await tafel()) === 'Tausend Kühe', await tafel());
+const jz = await p.evaluate(() => { const w = window.__welt, m = w.schaetze.t; w.welt(0.1); const ruht = w.schaetze.t === m; w.st.setze(46, 128); w.welt(0.1); return { ruht, l: w.U.uStimmung.value.distanceTo(w.schaetze.stimmung) }; }); await vor(1); ok('Schätze ruhen am Hof, danach ist das Tal wie zuvor', jz.ruht && jz.l < 1e-6 && !(await tafel()), JSON.stringify(jz));
+await p.keyboard.press('Digit0'); await vor(2); const j0 = await tafel(); await p.keyboard.press('Digit8'); await vor(2); const j8 = await tafel(); await p.keyboard.press('Digit4'); ok('Taste 0 zum Hof, 8 weiter zum Palast', j0 === 'Janakas Opferfest' && j8 === 'Parvati formt einen Sohn', `${j0}, ${j8}`);
 ok('keine Fehler in der Konsole', !fehler.length, fehler.join(' | ').slice(0, 400));
 await p.close();
 const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), h = await ctx.newPage(); await h.goto('http://localhost:5197/'); await h.waitForFunction(() => window.__welt);

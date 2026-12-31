@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { V, dreh } from './geo.js';
 import { Sammler, lage, kugel, ring, rohr } from './form.js';
 import { rumpf, perlen, kette, haare, ohrschmuck, hand, handlage, arm } from './menschen.js';
-import { Figur, armteil, fuss, kopfAn, spiegel, FAUST, SANFT, elefant } from './ganesha-figuren.js';
+import { Figur, armteil, fuss, kopfAn, FAUST, SANFT, elefant } from './ganesha-figuren.js';
 import { pferd } from './tiere.js';
 import { rad } from './wagen.js';
 import { U } from './paint.js';

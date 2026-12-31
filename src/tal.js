@@ -1,6 +1,6 @@
 // Tal: Boden, Hügel, Himalaya, Himmel, Bäume, Grasbüschel
 import * as THREE from 'three';
-import { gelaende, hangAbstand, uferZ, rng, mix, fbm, noise, smooth, START, MANDARA, wegX, wegZ, YAMA } from './world.js';
+import { gelaende, hangAbstand, uferZ, rng, mix, fbm, noise, smooth, START, MANDARA, wegX, wegZ, wegOZ, JAN, YAMA } from './world.js';
 import { malfarbe, tusche, schar, bild, GLSL, U, DUNST } from './paint.js';
 import { V, farbe, kontur, teil, verbinde } from './geo.js';
 import { laub } from './textures.js';
@@ -29,6 +29,7 @@ export function boden3d() {
   for (let i = -100; i <= 100; i++) { const t = i / 100; xs.push(Math.sign(t) * (Math.abs(t) * 210 + 230 * Math.abs(t) ** 5)); }
   for (let j = 0; j <= 180; j++) { const t = j / 180; zs.push(-246 + t * 400 + 250 * t ** 6); }
   for (let x = -170; x > -380; x -= 5) xs.push(x + 1.3); // feiner, wo der Weg zum Palast hinaufführt
+  for (let x = 170; x < 440; x += 5) xs.push(x + 1.3); // ebenso im Osten bei Janakas Hof
   xs.sort((a, b) => a - b);
   const raster = (xs, zs) => {
     const pos = [], uv = [], idx = [], C = xs.length;
@@ -75,13 +76,22 @@ export function boden3d() {
       float dw=abs(vW.z-wz)/sqrt(1.+steil*steil)+(k-.5)*2.4, an=smoothstep(46.,40.,vW.x)*smoothstep(-300.,-290.,vW.x);
       c=mix(c,vec3(.83,.735,.555),(1.-smoothstep(1.9,2.3,dw))*an); c*=1.-.16*(1.-smoothstep(.0,.35,abs(dw-2.1)))*an;
     }
+    // Weg nach Osten zu Janakas Hof, oben saftige Weide
+    if(vW.x>46.){
+      float ja=smoothstep(225.,285.,vW.x+(b-.5)*50.)*smoothstep(190.,150.,vW.z+(b-.5)*40.)*smoothstep(-75.,-35.,vW.z+(b-.5)*40.);
+      vec3 weide=mix(vec3(.60,.655,.415),vec3(.675,.695,.455),smoothstep(.44,.47,w)); weide=mix(weide,vec3(.76,.715,.52),smoothstep(.575,.59,w)*.8); weide*=1.-.09*smoothstep(.01,.0,abs(w-.455));
+      c=mix(c,weide,ja);
+      float wq=clamp((vW.x-46.)/124.,0.,1.), wz=12.+116.*(1.-wq*wq*(3.-2.*wq)), steil=116.*6.*wq*(1.-wq)/124.;
+      float dw=abs(vW.z-wz)/sqrt(1.+steil*steil)+(k-.5)*2.4, an=smoothstep(46.,52.,vW.x)*smoothstep(290.,280.,vW.x);
+      c=mix(c,vec3(.83,.735,.555),(1.-smoothstep(1.9,2.3,dw))*an); c*=1.-.16*(1.-smoothstep(.0,.35,abs(dw-2.1)))*an;
+    }
     N=normalize(mix(vec3(0.,1.,0.),N,.85));` } });
   const linie = tusche({ dicke: 1.1, ton: '#4a4a30' }), o = bild(g, mat, { linie });
   // Ebene von Kurukshetra bis zum Horizont, dazu das Hügelland seitlich des Passes
   const R = xs.at(-1), aussen = [0, 20, 60, 140, 300, 600, 1100].map((d) => R + d), zE = zs.at(-1);
   const breit = [...aussen.map((x) => -x).reverse(), ...xs.slice(1, -1), ...aussen], tief = [0, 4, 8, 12, 16, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 51, 55, 60, 70, 85, 120, 170, 240, 340, 500, 800, 1300].map((d) => zE + d);
-  const nah = zs.filter((z) => z > 60);
-  for (const h of [raster(breit, tief), raster(aussen, nah), raster(aussen.map((x) => -x).reverse(), zs)]) o.add(bild(h, mat, { linie }));
+  const ost = [...Array.from({ length: 49 }, (_, i) => R + i * 5), R + 300, R + 420, R + 600, R + 1100];
+  for (const h of [raster(breit, tief), raster(ost, zs), raster(aussen.map((x) => -x).reverse(), zs)]) o.add(bild(h, mat, { linie }));
   return o;
 }
 
@@ -163,7 +173,7 @@ export function baeume() {
   const setz = (x, z, typ, g) => {
     if (!frei(x, z) || kreise.some((k) => Math.hypot(k.x - x, k.z - z) < (typ === 3 ? 3.4 : 6.6))) return;
     kreise.push({ x, z, r: typ === 3 ? 0.9 : 0.8 });
-    const aus = (z > 150 && Math.abs(x - wegX(z)) < 13) || (x < 34 && Math.abs(z - wegZ(x)) < (x < -140 ? 11 : 6)) || Math.hypot(x - YAMA.talTor.x - 5, z - YAMA.talTor.z + 3) < 12; if (aus) kreise.at(-1).aus = true; // der Passweg bleibt frei, die übrigen Bäume stehen wie zuvor
+    const aus = (z > 150 && Math.abs(x - wegX(z)) < 13) || (x < 34 && Math.abs(z - wegZ(x)) < (x < -140 ? 11 : 6)) || (x > 58 && Math.abs(z - wegOZ(x)) < (x > 140 ? 11 : 6)) || (x > JAN.x - 80 && z > -32 && z < 140) || Math.hypot(x - YAMA.talTor.x - 5, z - YAMA.talTor.z + 3) < 12; if (aus) kreise.at(-1).aus = true; // der Passweg bleibt frei, die übrigen Bäume stehen wie zuvor
     const m = new THREE.Matrix4().compose(V(x, gelaende(x, z) - 0.25, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r() * 6.28), V(g, g * (0.92 + r() * 0.2), g));
     if (!aus) sorten[typ].push(m);
   };

@@ -16,19 +16,19 @@ export function bodenOrt(x, z) {
 }
 
 // Mehrpassbogen: halbe Breite b, Kämpferhöhe k, Scheitel h
-function bogen(P, b, k, h, unten = 0) {
+export function bogen(P, b, k, h, unten = 0) {
   const n = 4; P.moveTo(-b, unten); P.lineTo(-b, k);
   const pkt = (i) => { const u = i / n; return [-b * Math.cos((u * Math.PI) / 2) ** 0.85, k + (h - k) * Math.sin((u * Math.PI) / 2) ** 1.1]; };
   const l = []; for (let i = 0; i <= n; i++) l.push(pkt(i)); for (let i = n - 1; i >= 0; i--) l.push([-pkt(i)[0], pkt(i)[1]]);
   for (let i = 1; i < l.length; i++) { const [ax, ay] = l[i - 1], [cx, cy] = l[i], mx = (ax + cx) / 2, my = (ay + cy) / 2, lx = cx - ax, ly = cy - ay; P.quadraticCurveTo(mx - ly * 0.42, my + lx * 0.42, cx, cy); }
   P.lineTo(b, unten); P.closePath(); return P;
 }
-const platte = (form, tief, seg = 6) => new THREE.ExtrudeGeometry(form, { depth: tief, bevelEnabled: false, curveSegments: seg });
-const kuppel = (r) => dreh([[0.86, 0], [0.98, 0.18], [1.0, 0.42], [0.92, 0.72], [0.7, 1.02], [0.4, 1.25], [0.16, 1.4], [0.09, 1.55]].map(([a, b]) => [a * r, b * r]), 28);
-const spitze = (r) => dreh([[0.05, 0], [0.16, 0.05], [0.13, 0.14], [0.04, 0.2], [0.1, 0.27], [0.03, 0.36], [0, 0.62]].map(([a, b]) => [a * r, b * r]), 12);
-const saeule = (h) => dreh([[0.32, 0], [0.34, 0.12], [0.22, 0.22], [0.27, 0.5], [0.19, 0.75], [0.17, h * 0.6], [0.16, h - 0.5], [0.24, h - 0.38], [0.18, h - 0.28], [0.32, h]], 12);
+export const platte = (form, tief, seg = 6) => new THREE.ExtrudeGeometry(form, { depth: tief, bevelEnabled: false, curveSegments: seg });
+export const kuppel = (r) => dreh([[0.86, 0], [0.98, 0.18], [1.0, 0.42], [0.92, 0.72], [0.7, 1.02], [0.4, 1.25], [0.16, 1.4], [0.09, 1.55]].map(([a, b]) => [a * r, b * r]), 28);
+export const spitze = (r) => dreh([[0.05, 0], [0.16, 0.05], [0.13, 0.14], [0.04, 0.2], [0.1, 0.27], [0.03, 0.36], [0, 0.62]].map(([a, b]) => [a * r, b * r]), 12);
+export const saeule = (h) => dreh([[0.32, 0], [0.34, 0.12], [0.22, 0.22], [0.27, 0.5], [0.19, 0.75], [0.17, h * 0.6], [0.16, h - 0.5], [0.24, h - 0.38], [0.18, h - 0.28], [0.32, h]], 12);
 
-function chhatri(t, x, y, z, s) {
+export function chhatri(t, x, y, z, s) {
   for (const a of [-1, 1]) for (const b of [-1, 1]) t.push(teil(saeule(2.1), W, [x + a * 0.8 * s, y, z + b * 0.8 * s], [0, 0, 0], [s * 0.7, s, s * 0.7]));
   t.push(teil(new THREE.CylinderGeometry(1.25, 1.75, 0.22, 4, 1), R, [x, y + 2.2 * s, z], [0, Math.PI / 4, 0], [s, s, s]), teil(kuppel(1), W2, [x, y + 2.3 * s, z], [0, 0, 0], [s, s, s]), teil(spitze(1.5), G, [x, y + 3.82 * s, z], [0, 0, 0], [s, s, s]));
 }
