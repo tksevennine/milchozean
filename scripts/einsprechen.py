@@ -29,7 +29,7 @@ AUSSPRACHE = {
     'Vaitarani': 'Waitarani',
     'Parvati': 'Parwati',
     'Ganesha': 'Ganescha',
-    'Devas': 'Dewas',
+    'Devas': 'Dehwas',
     'Siddhartha': 'Siddharta',
     'Sujata': 'Sudschata',
     'Sotthiya': 'Sottija',
@@ -37,7 +37,7 @@ AUSSPRACHE = {
     'Neranjara': 'Nerandschara',
     'Uruvela': 'Uruwela',
     'Brahma': 'Bramma',
-    'Svarbhanu': 'Swarbaanu',
+    'Svarbhanu': 'Swarbahnu',
     'Vasuki': 'Wassuki',
 }
 

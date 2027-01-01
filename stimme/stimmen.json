@@ -289,15 +289,15 @@
  },
  "Vor langer Zeit verloren die Devas, die Götter, durch den Fluch eines Weisen ihre Kraft. Ihre Gegner, die Asuras, gewannen die Oberhand.": {
   "datei": "einfuehrung-00.mp3",
-  "dauer": 8.35
+  "dauer": 8.5
  },
  "Vishnu wusste Rat: Tief im Milchozean liegt das Amrita verborgen, der Trank der Unsterblichkeit. Um ihn zu gewinnen, muss man das Meer quirlen, so wie man aus Milch Butter macht.": {
   "datei": "einfuehrung-01.mp3",
-  "dauer": 11.2
+  "dauer": 11.74
  },
  "Allein sind die Devas dafür zu schwach. Also schließen sie Frieden mit den Asuras und versprechen ihnen einen Anteil am Trank.": {
   "datei": "einfuehrung-02.mp3",
-  "dauer": 7.6
+  "dauer": 7.34
  },
  "Der Berg Mandara dient als Quirl, die Schlange Vasuki als Seil. Vishnu selbst trägt den Berg als Schildkröte auf seinem Rücken.": {
   "datei": "einfuehrung-03.mp3",
@@ -305,10 +305,30 @@
  },
  "Links am Kopf der Schlange ziehen die Asuras, rechts am Schwanz die Devas. Der Berg dreht sich, und was das Meer verbirgt, steigt nach und nach herauf.": {
   "datei": "einfuehrung-04.mp3",
-  "dauer": 9.36
+  "dauer": 9.65
  },
  "Ein Asura aber, Svarbhanu, hat sich als Deva verkleidet unter sie gemischt. Auch er trinkt vom Amrita.": {
   "datei": "rahu-00.mp3",
-  "dauer": 6.88
+  "dauer": 6.95
+ },
+ "Sonne und Mond durchschauen ihn und verraten ihn an Mohini.": {
+  "datei": "rahu-01.mp3",
+  "dauer": 4.0
+ },
+ "Mohini ist ja in Wahrheit Vishnu. Sofort schleudert er seinen Diskus und trennt Svarbhanu den Kopf vom Rumpf.": {
+  "datei": "rahu-02.mp3",
+  "dauer": 6.59
+ },
+ "Doch das Amrita hat schon seine Kehle berührt, und er kann nicht mehr sterben. Der Kopf heißt seither Rahu, der Rumpf Ketu.": {
+  "datei": "rahu-03.mp3",
+  "dauer": 7.81
+ },
+ "Aus Rache jagt Rahu Sonne und Mond über den Himmel. Holt er sie ein, verschlingt er sie, und die Welt wird dunkel.": {
+  "datei": "rahu-04.mp3",
+  "dauer": 6.73
+ },
+ "Aber er hat keinen Bauch, der sie festhalten könnte. Durch den Hals kommen sie wieder hervor, und es wird hell.": {
+  "datei": "rahu-05.mp3",
+  "dauer": 6.41
  }
 }
