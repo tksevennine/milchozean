@@ -11,6 +11,8 @@ import { Zuengeln } from './schlangenkopf.js';
 import { Schaetze } from './schaetze.js';
 import { Figuren } from './figuren.js';
 import { stimme } from './stimme.js';
+import { klang } from './klang.js';
+import { klangbild, quellenText, FOLGEN } from './klangbild.js';
 import { Steuerung } from './steuerung.js';
 import { Kurukshetra } from './kurukshetra.js';
 import { GaneshaSzene } from './ganesha.js';
@@ -62,7 +64,8 @@ const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 const ABEND = new THREE.Vector3(1.05, 0.985, 0.9), STAUB = new THREE.Color('#dcc39a'), SONNE = U.uSonne.value.clone(), SONNE_FELD = new THREE.Vector3(0.1, 0.6, -0.72), SONNE_HOF = new THREE.Vector3(-0.6, 0.62, 0.42); let warSued = false, warWest = false, warOst = false;
 let andere = null; // die abgetrennte Welt, in der man gerade ist: Yamas Haus oder der Bodhi-Baum
 const tafelWeg = () => { document.getElementById('tafel').classList.remove('da'); stimme.sage(null); };
-function welt(dt, sofort) {
+function welt(dt, sofort) { weltlauf(dt, sofort); if (klang.ctx) klang.schritt(dt, klangbild({ dt, st, q, schaetze, kuru, gan, jan, yama, bodhi, andere }), stimme.spricht); }
+function weltlauf(dt, sofort) {
   q.zeit += dt; U.uZeit.value = q.zeit;
   if (st.aktiv && !((st.pos.x < YAMA.ab || st.pos.z < BODHI.abZ) && yama.durchsTor(st))) bodhi.durchsTor(st);
   const drueben = st.pos.x < YAMA.ab ? null : st.pos.z > BODHI.abZ ? bodhi : yama;
@@ -148,11 +151,14 @@ vorbereiten().then(() => {
   const los = () => {
     if (laeuft) return;
     document.getElementById('start').classList.add('weg'); knopf.blur(); st.aktiv = true; if (!matchMedia('(pointer: coarse)').matches) st.fange();
-    stimme.wecke(); ton.hidden = !stimme.gibtEs;
+    stimme.wecke(); klang.wecke(stimme.ctx); ton.hidden = !stimme.gibtEs; klangKnopf.hidden = !klang.ctx;
     laeuft = true; vorher = performance.now(); requestAnimationFrame(bildlauf);
   };
   const ton = document.getElementById('ton'), tonText = () => { ton.firstChild.textContent = stimme.an ? 'Stimme an' : 'Stimme aus'; ton.setAttribute('aria-pressed', stimme.an); };
   stimme.beiWechsel = tonText; tonText(); ton.addEventListener('click', () => { stimme.schalte(); ton.blur(); });
+  const klangKnopf = document.getElementById('klang'), klangText = () => { klangKnopf.firstChild.textContent = klang.an ? 'Klänge an' : 'Klänge aus'; klangKnopf.setAttribute('aria-pressed', klang.an); };
+  klang.beiWechsel = klangText; klangText(); klangKnopf.addEventListener('click', () => { klang.schalte(); klangKnopf.blur(); });
+  document.getElementById('quellen').lastElementChild.textContent = quellenText;
   const zumFeld = () => { st.setze(KURU.x, KURU.blick, Math.PI, -0.09); kuru.vonVorn(); };
   const knopf2 = document.getElementById('los2'); knopf2.hidden = false; knopf2.addEventListener('click', () => { zumFeld(); los(); });
   const zumPalast = () => { st.setze(KAIL.x + 24, KAIL.z, Math.PI / 2, 0.045); gan.vonVorn(); };
@@ -167,6 +173,7 @@ vorbereiten().then(() => {
   addEventListener('keydown', (e) => {
     if (!st.aktiv || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key.toLowerCase() === 'm') stimme.schalte();
+    if (e.key.toLowerCase() === 'k') klang.schalte();
     if (e.code === 'KeyR') { if (andere) andere.vonVorn(); else if (st.pos.z > 200) kuru.vonVorn(); else if (st.pos.x < -190) gan.vonVorn(); else if (st.pos.x > 195) jan.vonVorn(); else schaetze.vonVorn(); }
     if (e.key.toLowerCase() === 'y') zuYama(); // e.key, damit es auf deutscher Tastatur die Taste Y ist
     if (e.key.toLowerCase() === 'b') zumBaum();
@@ -180,5 +187,5 @@ vorbereiten().then(() => {
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) schaetze.springe(+n[1] - 1);
   });
   // Haken für die Screenshot-Prüfung
-  window.__welt = { THREE, stimme, U, schaetze, kuru, gan, jan, yama, bodhi, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: male, schaerfe: () => schaerfe, M, VU, wasserY };
+  window.__welt = { THREE, stimme, klang, FOLGEN, U, schaetze, kuru, gan, jan, yama, bodhi, st, q, welt, renderer, szene, kamera, los, stopp: () => (laeuft = false), zeige: male, schaerfe: () => schaerfe, M, VU, wasserY };
 });

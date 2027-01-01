@@ -31,6 +31,7 @@ const GRUSS = { titel: 'Am Ufer der Neranjara', text: 'Nahe dem Dorf Uruvela ste
 const AM_TOR = { titel: 'Das Tor nach Uruvela', text: 'Wer hindurchgeht, kommt an den Fluss Neranjara, zum Baum der Erleuchtung. Der Weg zurück bleibt offen.' };
 
 const R = Math.PI / 2, BODEN = [-3.9, 3.4], ISST = T[1] + 7.5, STEHT = T[1] + 14, SETZT = T[2] + 10.6, BERUEHRT = T[7] + 6.4, BRUCH = T[10] + 9.2, ERWACHT = T[11] + 3.2, STURZ = T[12] + 7.5;
+export const ZEIT = { T, ISST, BERUEHRT, BRUCH, ERWACHT, STURZ }; // für die Klänge
 const W = {
   sujata: { weg: [[T[1] - 0.5, -13.5, 5.6], [T[1] + 2.6, -5.5, 5.6], [T[1] + 4.6, -1.75, 3.7], [T[2] - 1.4, -1.75, 3.7], [T[2] + 4.5, -14, 6.4]], blick: [[0, -1.3], [T[2], -1.3]] },
   geht: { weg: [[STEHT, ...BODEN], [T[2] + 1, ...BODEN], [T[2] + 4, -0.9, 3.9], [T[2] + 7.4, -0.9, 3.9], [T[2] + 9.8, 0, 2.3]], blick: [[STEHT, 0.3], [T[2], 0.6], [T[2] + 4, R], [T[2] + 9.6, R], [T[2] + 10.6, 0]] },

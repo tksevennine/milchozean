@@ -44,6 +44,7 @@ const W = {
   shakalya: { weg: [[0, 11.3, 6.9], [T[11] - 1, 11.3, 6.9], [T[11] + 1.8, FP[0] + 0.5, FP[1] + 0.5]], blick: [[0, -0.6], [T[11], -1.0]] },
 };
 const PFEIL = [T[8] + 4.2, T[9] + 2.6], FLUG = 1.5, LOS = T[11] + 8.6;
+export const ZEIT = { T, AUFBRUCH, PFEIL, LOS }; // für die Klänge
 // Wer spricht wann
 const REDE = {
   janaka: [[T[1] + 3.5, T[1] + 9]], schueler: [[T[3] + 1, T[4] + 4]],

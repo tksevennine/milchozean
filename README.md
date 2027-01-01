@@ -21,6 +21,8 @@ npm run build    # fertige Seite in dist/
 
 **Erzählerstimme:** In allen Szenen liest eine erzeugte Stimme jede Texttafel vor, und die Szene wartet, bis der Satz zu Ende ist. `M` oder der Knopf oben rechts schaltet sie aus und ein.
 
+**Musik und Klänge:** In der ganzen Welt klingen leise Tanpura, Swar Sangam und Naturgeräusche, jede Szene hat eigene Klänge und einen eigenen Grundton. Spricht der Erzähler, treten sie zurück. `K` oder der zweite Knopf oben rechts schaltet sie aus und ein, unabhängig von der Stimme.
+
 ## Aufbau
 
 | Datei | Inhalt |
@@ -45,6 +47,8 @@ npm run build    # fertige Seite in dist/
 | `src/kuehe.js` | die Herde: Kuh, Gehege, Zug zum Tor und über den Hügel |
 | `src/halle.js`, `src/gelehrte.js` | Pfeilerhalle, Hof, Hain; Yajnavalkya, Janaka, Gargi und die Gelehrten |
 | `src/stimme.js`, `stimme/` | Erzählerstimme und Aufnahmen. Neue oder geänderte Texte spricht `scripts/einsprechen.py <szene>` ein, dort steht auch die Lautschrift der Namen |
+| `src/klangbild.js` | was wann klingt: Schleifen, Musik und Ereignisse je Szene mit Lautstärken |
+| `src/klang.js`, `klaenge/` | Abspielen und die Klangdateien. `scripts/klaenge-bauen.py [name]` baut sie neu, Urheber und Lizenzen stehen in `klaenge/quellen.json` |
 | `src/main.js` | Ablauf, Quirl-Takt, Vorkompilieren, automatische Auflösung |
 
 Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der Miniaturen. Sonst sähe man den Strudel vom Ufer aus nur als Strich.
@@ -53,4 +57,4 @@ Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der
 
 `node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/shots-ganesha.mjs` zeigt die Ganesha-Geschichte, `node scripts/shots-yama.mjs` die von Nachiketa, `node scripts/shots-bodhi.mjs` die von Buddha, `node scripts/shots-janaka.mjs` die Szene an Janakas Hof. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
 
-`node scripts/shots.mjs [namen]` macht Screenshots fester Blickpunkte nach `shots/`, `node scripts/pruefung.mjs` testet Steuerung, Grenzen, Quirlen und Touch, `node scripts/pruefung-yama.mjs` Yamas Welt und das Tor, `node scripts/pruefung-bodhi.mjs` dasselbe für den Bodhi-Baum, `node scripts/pruefung-stimme.mjs [szene]` die Erzählerstimme. Alle brauchen Playwright mit Chromium, das nicht zu den Abhängigkeiten gehört.
+`node scripts/shots.mjs [namen]` macht Screenshots fester Blickpunkte nach `shots/`, `node scripts/pruefung.mjs` testet Steuerung, Grenzen, Quirlen und Touch, `node scripts/pruefung-yama.mjs` Yamas Welt und das Tor, `node scripts/pruefung-bodhi.mjs` dasselbe für den Bodhi-Baum, `node scripts/pruefung-stimme.mjs [szene]` die Erzählerstimme, `node scripts/pruefung-klang.mjs [ort ...]` Musik und Klänge. Alle brauchen Playwright mit Chromium, das nicht zu den Abhängigkeiten gehört.

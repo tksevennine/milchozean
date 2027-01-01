@@ -1,0 +1,203 @@
+{
+ "bach": {
+  "dauer": 18.0,
+  "schleife": true
+ },
+ "beben": {
+  "dauer": 14.02
+ },
+ "bergwind": {
+  "dauer": 20.0,
+  "schleife": true
+ },
+ "brandung": {
+  "dauer": 22.7,
+  "schleife": true
+ },
+ "bruch": {
+  "dauer": 6.587
+ },
+ "bueffel": {
+  "dauer": 5.873
+ },
+ "donner": {
+  "dauer": 13.62
+ },
+ "dschungel": {
+  "dauer": 20.1,
+  "schleife": true
+ },
+ "dunkel": {
+  "dauer": 14.0,
+  "schleife": true
+ },
+ "elefant": {
+  "dauer": 7.02
+ },
+ "eule": {
+  "dauer": 6.417
+ },
+ "feuer": {
+  "dauer": 9.0,
+  "schleife": true
+ },
+ "fluss": {
+  "dauer": 18.0,
+  "schleife": true
+ },
+ "fussglocken": {
+  "dauer": 4.82
+ },
+ "galopp": {
+  "dauer": 7.38
+ },
+ "gemurmel": {
+  "dauer": 9.9,
+  "schleife": true
+ },
+ "glockenspiel": {
+  "dauer": 12.42
+ },
+ "gong": {
+  "dauer": 14.02
+ },
+ "grillen": {
+  "dauer": 16.0,
+  "schleife": true
+ },
+ "heertrommeln": {
+  "dauer": 9.6,
+  "schleife": true
+ },
+ "hund": {
+  "dauer": 5.111
+ },
+ "klinge": {
+  "dauer": 2.302
+ },
+ "kuckuck": {
+  "dauer": 8.245
+ },
+ "kuehe": {
+  "dauer": 20.0,
+  "schleife": true
+ },
+ "kuh": {
+  "dauer": 6.154
+ },
+ "kuhglocken": {
+  "dauer": 19.0,
+  "schleife": true
+ },
+ "menge": {
+  "dauer": 9.0,
+  "schleife": true
+ },
+ "muscheln": {
+  "dauer": 10.92
+ },
+ "pauke": {
+  "dauer": 5.419
+ },
+ "pfau": {
+  "dauer": 7.621
+ },
+ "schale": {
+  "dauer": 13.52
+ },
+ "schimmer": {
+  "dauer": 14.0,
+  "schleife": true
+ },
+ "schnauben": {
+  "dauer": 2.62
+ },
+ "schwung": {
+  "dauer": 4.364
+ },
+ "singvogel": {
+  "dauer": 25.0,
+  "schleife": true
+ },
+ "strudel": {
+  "dauer": 17.0,
+  "schleife": true
+ },
+ "swar-01": {
+  "dauer": 28.315
+ },
+ "swar-02": {
+  "dauer": 29.695
+ },
+ "swar-03": {
+  "dauer": 23.187
+ },
+ "swar-04": {
+  "dauer": 20.55
+ },
+ "swar-05": {
+  "dauer": 23.054
+ },
+ "swar-06": {
+  "dauer": 30.495
+ },
+ "swar-07": {
+  "dauer": 29.08
+ },
+ "swar-08": {
+  "dauer": 20.269
+ },
+ "swar-09": {
+  "dauer": 12.069
+ },
+ "swar-10": {
+  "dauer": 18.278
+ },
+ "swar-11": {
+  "dauer": 22.054
+ },
+ "swar-12": {
+  "dauer": 14.836
+ },
+ "tanpura-ais": {
+  "dauer": 15.0,
+  "schleife": true
+ },
+ "tanpura-cis": {
+  "dauer": 15.0,
+  "schleife": true
+ },
+ "tanpura-dis": {
+  "dauer": 15.0,
+  "schleife": true
+ },
+ "tanpura-f": {
+  "dauer": 15.0,
+  "schleife": true
+ },
+ "tanpura-gis": {
+  "dauer": 15.0,
+  "schleife": true
+ },
+ "tanz": {
+  "dauer": 5.76,
+  "schleife": true
+ },
+ "tuer": {
+  "dauer": 7.153
+ },
+ "voegel": {
+  "dauer": 22.0,
+  "schleife": true
+ },
+ "wiehern": {
+  "dauer": 4.32
+ },
+ "wind": {
+  "dauer": 18.0,
+  "schleife": true
+ },
+ "wirbel": {
+  "dauer": 11.42
+ }
+}

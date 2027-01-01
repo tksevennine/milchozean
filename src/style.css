@@ -45,9 +45,15 @@ button:disabled { background: #a78d74; cursor: wait; }
 @media (max-height: 640px) and (min-width: 560px) { #start { padding: 34px; } .blatt { max-width: 640px; padding: 14px 24px 12px; } h1 { font-size: 28px; } .unter { margin: 0 0 10px; font-size: 16px; } #los { display: block; margin: 0 auto; padding: 9px 24px; }
   button.zweit { display: inline-block; margin: 9px 3px 0; padding: 7px 13px; font-size: 15px; } .hilfe { margin-top: 10px; font-size: 14px; } }
 /* Erzählerstimme an und aus */
-#ton { position: fixed; top: 42px; right: 42px; padding: 7px 14px; font-size: 14px; color: #3b2a20; background: #ecdfbfd0; border: 1px solid #6d3b2b; }
-#ton[hidden] { display: none; } #ton[aria-pressed="false"] { color: #7a5a43; } #ton:hover { background: #ecdfbf; }
-#ton kbd { margin-left: 9px; padding-left: 9px; border-left: 1px solid #6d3b2b88; font: inherit; }
-@media (hover: none) and (pointer: coarse) { #ton { top: 28px; right: 28px; min-height: 44px; } #ton kbd { display: none; } }
+#ton, #klang { position: fixed; top: 42px; right: 42px; padding: 7px 14px; font-size: 14px; color: #3b2a20; background: #ecdfbfd0; border: 1px solid #6d3b2b; }
+#klang { top: 86px; }
+#ton[hidden], #klang[hidden] { display: none; } #ton[aria-pressed="false"], #klang[aria-pressed="false"] { color: #7a5a43; } #ton:hover, #klang:hover { background: #ecdfbf; }
+#ton kbd, #klang kbd { margin-left: 9px; padding-left: 9px; border-left: 1px solid #6d3b2b88; font: inherit; }
+@media (hover: none) and (pointer: coarse) { #ton, #klang { top: 28px; right: 28px; min-height: 44px; } #klang { top: 80px; } #ton kbd, #klang kbd { display: none; } }
 /* Sechs Knöpfe auch auf dem Handy ganz sichtbar */
 @media (max-width: 559px) { #start { padding: 30px 28px; } .blatt { padding: 20px 18px 16px; width: 100%; } h1 { font-size: 27px; } .unter { margin: 2px 0 14px; } button.zweit { width: 100%; margin-top: 9px; padding: 10px 6px; font-size: 15px; } .hilfe { margin-top: 13px; } }
+/* Nachweis der Aufnahmen, zugeklappt am unteren Rand der Startseite */
+#quellen { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); max-width: min(620px, calc(100vw - 72px)); padding: 4px 12px; font-size: 13px; line-height: 1.4; text-align: center; color: #3b2a20; background: #ecdfbfe0; }
+#quellen summary { cursor: pointer; } #quellen p { margin: 4px 0; max-height: 40vh; overflow: auto; text-align: left; }
+#quellen[open] { background: #ecdfbf; border: 1px solid #6d3b2b; width: max-content; }
+@media (min-width: 900px) { #quellen { left: auto; right: 42px; bottom: 42px; transform: none; } }

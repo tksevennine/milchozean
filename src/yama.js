@@ -33,6 +33,7 @@ const AM_TOR = { titel: 'Das Tor zu Yama', text: 'Wer hindurchgeht, kommt vor da
 
 const R = Math.PI / 2, KNABE = [1.95, 3.7], THRON = [-2.35, 2.5], ALTAR = [-0.1, 2.5], LAMPEN = [2.75, 3.45, 4.15], NACHT = 6.1;
 const SITZT = T[1] + 6.5, STEHT = T[3] + 9.6, SETZT = T[10] + 0.6, AUFSTEHEN = T[13] + 2.2, ABSTIEG = T[3] + 8;
+export const ZEIT = { T, NACHT, ABSTIEG }; // für die Klänge
 const W = {
   knabe: { weg: [[0.6, 14.5, 4.4], [9.4, 3.4, 4.2], [11, ...KNABE]], blick: [[11, -2.4], [T[1] + 5, -2.9], [SITZT, -0.35], [T[3] + 2, -0.35], [T[3] + 4, -0.95], [T[13] + 2, -0.75], [T[13] + 5, 0]] },
   yama: { weg: [[ABSTIEG + 0.4, -3.9, 4.5], [T[4] - 1.4, -2.3, 3.9]], blick: [[T[4], 0.8], [T[8] + 1, 0.8], [T[8] + 3, 0.35], [T[9], 0.35], [T[9] + 1.5, 0.8]] },
