@@ -3,6 +3,8 @@
 // auf dem Schlachtfeld nach Madhyamavati, bei Ganesha nach Durga, an Janakas Hof nach Dhani, in Yamas Welt nach Malkauns, einem Raga der Nacht.
 // Lautstärken: 1 wäre fast so laut wie der Erzähler. Üblich sind 0.1 bis 0.4.
 import { smooth, clamp, YAMA, BODHI, FLUSS } from './world.js';
+import { RAHU_AB, AUSKLANG } from './schaetze.js';
+import { ZEIT_RAHU } from './rahu.js';
 import { ZEIT as G } from './ganesha.js';
 import { ZEIT as J } from './janaka.js';
 import { ZEIT as Y } from './yama.js';
@@ -14,14 +16,19 @@ const von = (t, a, b, r = 2) => smooth(a, a + r, t) * (1 - smooth(b - r, b, t));
 const g = G.T, j = J.T, y = Y.T, b = B.T;
 const TIEF = 0.893; // Trommeln von Dis nach Cis
 
+const R = Object.fromEntries(Object.entries(ZEIT_RAHU).map(([k, v]) => [k, v + RAHU_AB])); // Rahus Geschichte liegt im Finale
+
 // Ereignisse: [Zeit in der Geschichte, Klang, Lautstärke, { tempo, seite }]
 const MOMENTE = [
   [[0.8, 'beben', 0.45], [3.5, 'donner', 0.3], [14.8, 'schwung', 0.25, { tempo: 0.8 }], [17, 'schale', 0.35, { tempo: 0.76 }]], // Halahala
   [[6.5, 'elefant', 0.4], [9.5, 'fussglocken', 0.2], [17, 'fussglocken', 0.15]], // Airavata
   [[3.5, 'glockenspiel', 0.28], [9, 'fussglocken', 0.15]], // Lakshmi
   [[4, 'schale', 0.35, { tempo: 1.14 }], [10, 'glockenspiel', 0.2], [17, 'schale', 0.25, { tempo: 0.76 }]], // Dhanvantari
-  [[0.5, 'glockenspiel', 0.25], [6, 'wirbel', 0.35, { tempo: TIEF }], [6.6, 'schwung', 0.3, { seite: -0.5 }], [20.3, 'glockenspiel', 0.25], [24.5, 'fussglocken', 0.22], [38.5, 'schale', 0.35, { tempo: 1.14 }], [44, 'fussglocken', 0.15], [51, 'schale', 0.3, { tempo: 0.76 }], [54.5, 'muscheln', 0.25, { tempo: TIEF }]], // Finale
+  [[0.5, 'glockenspiel', 0.25], [6, 'wirbel', 0.35, { tempo: TIEF }], [6.6, 'schwung', 0.3, { seite: -0.5 }], [20.3, 'glockenspiel', 0.25], [24.5, 'fussglocken', 0.22], [38.5, 'schale', 0.35, { tempo: 1.14 }], [44, 'fussglocken', 0.15],
+    [RAHU_AB + 1, 'pauke', 0.28, { seite: 0.5 }], [R.TRINKT + 1, 'schale', 0.25, { tempo: 0.853, seite: 0.5 }], [R.ENTLARVT + 1, 'gong', 0.3, { seite: 0.4 }], [R.WURF, 'schwung', 0.45, { seite: 0.5 }], [R.SCHNITT - 0.1, 'klinge', 0.4, { seite: 0.5 }], [R.SCHNITT, 'donner', 0.4], [R.AUFSTIEG, 'wirbel', 0.3, { tempo: TIEF }], [R.JAGD, 'schwung', 0.3, { tempo: 0.7 }], [R.BISS + 0.5, 'beben', 0.45], [R.BISS + 1.5, 'gong', 0.35, { tempo: 0.84 }], [R.HERAUS, 'glockenspiel', 0.28, { seite: -0.4 }], [R.HERAUS + 2, 'schale', 0.35, { tempo: 1.14 }],
+    [AUSKLANG + 2, 'schale', 0.3, { tempo: 0.76 }], [AUSKLANG + 5.5, 'muscheln', 0.25, { tempo: TIEF }]], // Finale mit Rahu
 ];
+const E_EINFUEHRUNG = [[1, 'schale', 0.3, { tempo: 0.76 }], [13.5, 'glockenspiel', 0.18], [39, 'muscheln', 0.2, { tempo: TIEF }]];
 const E_GANESHA = [[9.6, 'schale', 0.4, { tempo: 1.14 }], [g[1] + 9.2, 'tuer', 0.22], [g[2] + 2.5, 'pauke', 0.35], [g[3] + 0.4, 'pauke', 0.3], [G.HIEB - 0.15, 'klinge', 0.5], [G.HIEB, 'donner', 0.5], [G.HIEB + 0.25, 'gong', 0.4], [g[5] - 0.2, 'tuer', 0.22], [g[5] + 3.5, 'beben', 0.4], [g[5] + 6.5, 'donner', 0.3],
   [g[6] + 0.6, 'pauke', 0.35], [g[7] + 1.2, 'elefant', 0.4, { seite: 0.6 }], [g[7] + 5, 'glockenspiel', 0.22, { seite: 0.5 }], [g[8] + 3.6, 'schale', 0.42, { tempo: 1.14 }], [G.AUF + 0.8, 'elefant', 0.25, { tempo: 1.18 }], [g[9] + 1.5, 'glockenspiel', 0.28], [g[9] + 2.5, 'muscheln', 0.28], [g[9] + 7, 'fussglocken', 0.2]];
 const E_JANAKA = [[1, 'muscheln', 0.22], [j[1] + 3, 'kuh', 0.22, { seite: 0.6 }], [J.AUFBRUCH + 0.6, 'kuh', 0.28, { seite: 0.6 }], [j[3] + 1, 'galopp', 0.16, { tempo: 0.75, seite: 0.5 }], [j[3] + 5, 'kuh', 0.2, { tempo: 0.92, seite: 0.3 }], [j[6] + 9, 'donner', 0.22], [j[7] + 1, 'klinge', 0.25], [J.PFEIL[0], 'schwung', 0.5], [J.PFEIL[0] + 1.5, 'schale', 0.3, { tempo: 1.14 }], [J.PFEIL[1], 'schwung', 0.5], [J.PFEIL[1] + 1.5, 'schale', 0.35, { tempo: 0.76 }],
@@ -40,7 +47,7 @@ function faellig(wer, t, liste, aktiv = true) {
 const namen = (l) => [...new Set(l.map((e) => e[1]))];
 for (const l of [E_GANESHA, E_JANAKA, E_YAMA, E_BODHI]) l.sort((a, b) => a[0] - b[0]);
 export const FOLGEN = { schaetze: MOMENTE, ganesha: E_GANESHA, janaka: E_JANAKA, yama: E_YAMA, bodhi: E_BODHI }; // auch für die Prüfung
-const VORRAT = { tal: ['pauke', 'kuckuck', 'pfau'], terrasse: [...new Set(['pauke', ...MOMENTE.flatMap(namen)])], feld: ['muscheln', 'wiehern', 'schnauben', 'galopp', 'elefant', 'klinge', 'schale'], ganesha: namen(E_GANESHA), janaka: [...namen(E_JANAKA), 'pfau'], yama: [...namen(E_YAMA), 'hund'], bodhi: namen(E_BODHI) };
+const VORRAT = { tal: ['pauke', 'kuckuck', 'pfau'], terrasse: [...new Set(['pauke', ...MOMENTE.flatMap(namen), ...namen(E_EINFUEHRUNG)])], feld: ['muscheln', 'wiehern', 'schnauben', 'galopp', 'elefant', 'klinge', 'schale'], ganesha: namen(E_GANESHA), janaka: [...namen(E_JANAKA), 'pfau'], yama: [...namen(E_YAMA), 'hund'], bodhi: namen(E_BODHI) };
 let zugAlt = 0, warFeld = false;
 
 function imTal({ st, q, schaetze: s, kuru, gan, jan }) {
@@ -54,9 +61,10 @@ function imTal({ st, q, schaetze: s, kuru, gan, jan }) {
   if (tal > 0.5) {
     streu.push(['kuckuck', 0.13, [25, 60]], ['pfau', 0.1, [55, 120]]);
     if (Math.sign(q.zug) !== Math.sign(zugAlt) && Math.abs(q.zug - zugAlt) < 0.5 && q.wucht > 0.4) ereignisse.push(['pauke', 0.26 * ufer * q.wucht, { seite: q.zug > 0 ? 0.35 : -0.35 }]); // jeder Zug an der Schlange
+    if (s.lauf && s.wartet) ereignisse.push(...faellig('einfuehrung', s.einf, E_EINFUEHRUNG));
     if (s.lauf && n >= 0) {
       ereignisse.push(...faellig('schatz' + n, t, MOMENTE[n]));
-      plus('dunkel', n === 0 ? 0.4 * von(t, 1, 19, 3) : n === 4 ? 0.3 * von(t, 5.5, 20, 2.5) : 0); plus('schimmer', n === 2 || n === 3 ? 0.3 * von(t, 3, 27, 3) : n === 4 ? 0.3 * von(t, 19, 60, 4) : n === 0 ? 0.2 * von(t, 17, 27, 3) : 0);
+      plus('dunkel', n === 0 ? 0.4 * von(t, 1, 19, 3) : n === 4 ? 0.3 * von(t, 5.5, 20, 2.5) + 0.34 * von(t, R.ENTLARVT, R.AUFSTIEG + 3, 3) + 0.42 * von(t, R.JAGD, R.HERAUS + 2, 3) : 0); plus('schimmer', n === 2 || n === 3 ? 0.3 * von(t, 3, 27, 3) : n === 4 ? 0.3 * von(t, 19, R.ENTLARVT, 4) + 0.3 * von(t, R.HERAUS, AUSKLANG + 11, 4) : n === 0 ? 0.2 * von(t, 17, 27, 3) : 0);
     }
   }
   zugAlt = q.zug;

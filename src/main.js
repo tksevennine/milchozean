@@ -76,7 +76,7 @@ function weltlauf(dt, sofort) {
   }
   if (andere) return andere.schritt(dt, q.zeit, kamera, st.aktiv);
   // Nähe: Terrasse und Landzungen. Hysterese, damit es am Rand nicht flackert
-  const nah = Math.min(Math.hypot(st.pos.x, st.pos.z + 95), Math.hypot(Math.abs(st.pos.x) - 60, st.pos.z + 185) - 25);
+  const reihe = Math.hypot(Math.abs(st.pos.x) - 60, st.pos.z + 185) - 25, nah = Math.min(Math.hypot(st.pos.x, st.pos.z + 95), reihe), beiReihe = reihe < 0;
   const terr = Math.abs(st.pos.x) < 5 && st.pos.z < -82 && st.pos.z > -114;
   // Südlich des Tals: die Schatzfolge ruht, bis man zurückkommt. Der Himalaya bleibt fern, auch wenn man auf ihn zugeht
   const suedlich = st.pos.z > 200; berge.position.z = Math.max(0, st.pos.z - 150);
@@ -86,7 +86,7 @@ function weltlauf(dt, sofort) {
   if (warWest && !westlich) { gan.zeige(null); schaetze.tafelNr = -1; kuru.auf = null; }
   if (westlich) { if (!warWest) { tafelWeg(); gan.auf = null; } }
   else if (oestlich) { if (!warOst) { tafelWeg(); jan.auf = null; } }
-  else if (!suedlich) { if (warSued) { kuru.zeige(null); schaetze.tafelNr = -1; } schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht); }
+  else if (!suedlich) { if (warSued) { kuru.zeige(null); schaetze.tafelNr = -1; } schaetze.schritt(dt, q.zeit, (terr || beiReihe) && !st.flug && st.aktiv, q.wucht); }
   else if (!warSued) tafelWeg();
   warSued = suedlich; warWest = westlich; warOst = oestlich; jan.schritt(dt, q.zeit, kamera, oestlich && st.aktiv); gan.schritt(dt, q.zeit, kamera, westlich && st.aktiv); kuru.schritt(dt, q.zeit, kamera, suedlich && st.aktiv);
   if (zurueck && [YAMA, BODHI].every(({ talTor: a }) => Math.hypot(st.pos.x - a.x, st.pos.z - a.z) > 14)) zurueck = false;
@@ -95,7 +95,7 @@ function weltlauf(dt, sofort) {
   U.uSonne.value.copy(SONNE).lerp(SONNE_FELD, kuru.tiefe).lerp(SONNE_HOF, jan.tiefe).normalize(); // auf dem Feld kommt das Mallicht von vorn, damit Gesichter lesbar bleiben
   berge.scale.y = 1 - 0.36 * kuru.tiefe; berge.children.forEach((b, i) => (b.material.uniforms.uFern.value = [0.6, 0.75][i] * (1 - 0.48 * kuru.tiefe)));
   const { wild, rueck, ende, rast } = schaetze, glatt = smooth(0, 1, ende);
-  q.an = schaetze.laeuft || (q.an ? nah < 75 : nah < 42);
+  q.an = !schaetze.wartet && (schaetze.laeuft || (q.an ? nah < 75 : nah < 42)); // erst die Einführung, dann das Quirlen
   const ziel = q.an ? 1 : 0; q.wucht += clamp(ziel - q.wucht, -dt / 6, dt / 4.5);
   const grund = smooth(0, 1, q.wucht), w = grund * (1 - rueck) * (1 - rast);
   // Meer: beim Aufschäumen wilder, im Ausklang des Finales löst sich der Strudel auf
@@ -183,6 +183,7 @@ vorbereiten().then(() => {
     if (/^(?:Digit|Numpad)8$/.test(e.code)) zumPalast();
     if (/^(?:Digit|Numpad)9$/.test(e.code)) { if (st.pos.x > -285 || st.pos.z > 200) zumPalast(); else gan.weiter(); }
     if (/^(?:Digit|Numpad)0$/.test(e.code)) zumHof();
+    if (e.code === 'KeyN' && !andere && Math.abs(st.pos.x) < 190 && st.pos.z < 200) schaetze.weiter();
     if (e.code === 'KeyN' && !andere && st.pos.x > 195 && st.pos.z < 200) { if (st.pos.x < 275) zumHof(); else jan.weiter(); }
     if (/^(?:Digit|Numpad)6$/.test(e.code)) zumFeld();
     if (/^(?:Digit|Numpad)7$/.test(e.code)) { st.setze(KURU.huegel.x, KURU.huegel.z, Math.PI + 0.4, 0.07); kuru.vonVorn(); }

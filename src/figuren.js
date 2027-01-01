@@ -5,7 +5,7 @@ import { malfarbe, tusche, bild } from './paint.js';
 import { V, teil, verbinde, dreh } from './geo.js';
 import { BAHN, punkt, GROSS } from './vasuki.js';
 
-const RUHIG = { jubel: 0, schau: 0, schatten: 0, gold: () => 0 };
+const RUHIG = { jubel: 0, schau: 0, schatten: 0, gold: () => 0, hervor: { deva: 0, asura: 0 } };
 const LEN = { bein: 0.45, arm: 0.31 }, N = 11;
 const VERT = { kopf: `uniform mat4 uGelenk[${N}]; attribute float aBone;`, main: `mat4 G=uGelenk[int(aBone+.5)]; p=(G*vec4(p,1.)).xyz; n=mat3(G)*n;` };
 
@@ -138,7 +138,7 @@ export class Figuren {
       const rad = deva ? 0.85 : 1.3; // Körperradius Vasukis in der Reihe
       const stand = p.clone().addScaledVector(quer, f.seite * (rad + 0.2 * S)).addScaledVector(vorn, -0.12 * S);
       if (rueck) stand.addScaledVector(vorn, -0.62 * S * rueck).addScaledVector(quer, f.seite * 0.4 * S * rueck); // vor dem Gift zurückweichen
-      const q0 = quer.clone(), gold = deva ? fin.gold(p.x) : 0; f.u.uSchein.value = deva ? gold : -fin.schatten;
+      const q0 = quer.clone(), gold = deva ? fin.gold(p.x) : 0; f.u.uSchein.value = (deva ? gold : -fin.schatten) + fin.hervor[f.art];
       if (fin.schau > 0) { // zu Mohini wenden
         const von = Math.atan2(vorn.x, vorn.z), d = Math.atan2(fin.ziel.x - p.x, fin.ziel.z - p.z) - von, w = von + Math.atan2(Math.sin(d), Math.cos(d)) * smooth(f.verz * 0.8, 0.7 + f.verz * 0.8, fin.schau);
         vorn.set(Math.sin(w), 0, Math.cos(w)); quer.crossVectors(hoch, vorn);

@@ -8,7 +8,7 @@ npm run dev      # Entwicklung
 npm run build    # fertige Seite in dist/
 ```
 
-**Steuerung:** WASD oder Pfeiltasten zum Gehen, Maus zum Umsehen, Shift zum Rennen. Am Handy links ziehen zum Gehen, rechts zum Umsehen. `F` schaltet den Freiflug ein (Leertaste hoch, C runter). Die vier Schätze und das Finale mit Mohini beginnen, sobald man die Terrasse betritt. `R` startet sie von vorn, `1` bis `4` springen direkt zu einem Moment, `5` zum Finale.
+**Steuerung:** WASD oder Pfeiltasten zum Gehen, Maus zum Umsehen, Shift zum Rennen. Am Handy links ziehen zum Gehen, rechts zum Umsehen. `F` schaltet den Freiflug ein (Leertaste hoch, C runter). Die vier Schätze und das Finale mit Mohini beginnen, sobald man die Terrasse betritt. Vorher erklären fünf Tafeln, worum es geht; erst danach wird gequirlt. Nach Mohini folgt die Geschichte von Rahu und den Finsternissen. `R` startet sie von vorn, `1` bis `4` springen direkt zu einem Moment, `5` zum Finale, `N` überspringt die Einführung und führt zum nächsten Moment.
 
 **Kurukshetra:** Vom Startpunkt führt ein Weg nach Süden über einen Pass zur Ebene mit den beiden Heeren. Zwischen ihnen stehen Krishna und Arjuna auf dem Streitwagen; wer näher kommt, hört ihr Gespräch. Die Startseite hat dafür einen eigenen Knopf. `6` springt zum Aussichtspunkt auf dem Pass, `7` zum Wagen, `R` beginnt dort das Gespräch von vorn.
 
@@ -33,6 +33,8 @@ npm run build    # fertige Seite in dist/
 | `src/meer.js` | Wellenlinien, Strudel, Schaum, Wellenkämme |
 | `src/mandara.js`, `src/kurma.js`, `src/vasuki.js`, `src/schlangenkopf.js`, `src/figuren.js` | Berg, Schildkröte, Schlange mit Kopf und züngelnder Zunge, Devas und Asuras |
 | `src/schaetze.js` | die vier Schätze: Zeitablauf und Texte stehen oben in `MOMENTE`, die des Finales in `FIN` und `TAFELN` |
+| `src/einfuehrung.js` | Texte und Standzeiten der Einführung |
+| `src/rahu.js` | Rahus Geschichte: Texte, Zeiten in `ZEIT_RAHU`, Kopf, Sonne, Mond, Diskus |
 | `schaetze/` | Bilder der Gestalten, siehe [Anleitung zum Austauschen](schaetze/LIESMICH.md) |
 | `src/kurukshetra.js` | Szene aus der Bhagavad Gita: Tor, Abendhimmel, Gespräch (Texte oben in `GESPRAECH`) |
 | `src/wagen.js`, `src/menschen.js`, `src/tiere.js`, `src/form.js` | Streitwagen mit Hanuman-Banner, Krishna und Arjuna, Pferde und Elefanten, gemeinsame Formen |
@@ -55,6 +57,6 @@ Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der
 
 ## Prüfen
 
-`node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/shots-ganesha.mjs` zeigt die Ganesha-Geschichte, `node scripts/shots-yama.mjs` die von Nachiketa, `node scripts/shots-bodhi.mjs` die von Buddha, `node scripts/shots-janaka.mjs` die Szene an Janakas Hof. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
+`node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/shots-rahu.mjs` zeigt Einführung und Rahu, `node scripts/shots-ganesha.mjs` zeigt die Ganesha-Geschichte, `node scripts/shots-yama.mjs` die von Nachiketa, `node scripts/shots-bodhi.mjs` die von Buddha, `node scripts/shots-janaka.mjs` die Szene an Janakas Hof. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
 
 `node scripts/shots.mjs [namen]` macht Screenshots fester Blickpunkte nach `shots/`, `node scripts/pruefung.mjs` testet Steuerung, Grenzen, Quirlen und Touch, `node scripts/pruefung-yama.mjs` Yamas Welt und das Tor, `node scripts/pruefung-bodhi.mjs` dasselbe für den Bodhi-Baum, `node scripts/pruefung-stimme.mjs [szene]` die Erzählerstimme, `node scripts/pruefung-klang.mjs [ort ...]` Musik und Klänge. Alle brauchen Playwright mit Chromium, das nicht zu den Abhängigkeiten gehört.

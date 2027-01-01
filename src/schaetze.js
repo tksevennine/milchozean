@@ -7,6 +7,11 @@ import { GLSL, U, malfarbe, tusche, bild as gemalt } from './paint.js';
 import { V, farbe, kontur, teil, verbinde, dreh } from './geo.js';
 import { wasserY } from './meer.js';
 import BILDER from 'virtual:schatzbilder';
+import { EINFUEHRUNG } from './einfuehrung.js';
+import { Rahu, TAFELN_RAHU, RAHU_DAUER } from './rahu.js';
+import { MANDARA } from './world.js';
+import { KOPF as SCHILD } from './kurma.js';
+import { BAHN, punkt } from './vasuki.js';
 import masse from '../schaetze/schaetze.json';
 
 const ORT = { x: 0, z: -176 }, PAUSE = 10, WARTEN = 2;
@@ -19,14 +24,18 @@ const MOMENTE = [
   { bild: 'dhanvantari', auf: [3, 9], ab: [17, 21.5], platz: [46, 13, -246, 0.92], licht: '#ffeeb0', glanz: 1.35, titel: 'Dhanvantari mit dem Amrita', text: 'Der Arzt der Götter bringt den Krug mit dem Trank der Unsterblichkeit. Darauf haben alle gewartet.' },
 ];
 
-// Das Finale nach den vier Momenten, Zeiten in Sekunden
-const FIN = { aufloesen: [0.5, 6], flug: [6.5, 12.5], huelle: [17, 20.5, 24.5], schweben: [33, 38.5, 48.5], ruhe: 49, verblassen: [51, 55.5], schluss: 62 };
+// Das Finale nach den vier Momenten, Zeiten in Sekunden. Nach der Verteilung folgt Rahus Geschichte (rahu.js), dann der Ausklang
+export const RAHU_AB = 49, AUSKLANG = RAHU_AB + RAHU_DAUER;
+const FIN = { aufloesen: [0.5, 6], flug: [6.5, 12.5], huelle: [17, 20.5, 24.5], schweben: [33, 38.5, 48.5], ruhe: AUSKLANG, verblassen: [AUSKLANG + 2, AUSKLANG + 6.5], schluss: AUSKLANG + 13 };
 const TAFELN = [
   { von: 6.5, bis: 16.5, text: 'Die Asuras reißen den Krug mit dem Amrita an sich.' },
   { von: 22, bis: 32.5, text: 'Da verwandelt sich Vishnu in die bezaubernde Mohini. Die Asuras überlassen ihr den Trank.' },
   { von: 37, bis: 48.5, text: 'Doch sie gibt ihn nur den Devas. Sie werden unsterblich.' },
-  { von: 54.5, bis: 61, titel: 'Samudra Manthan –\nDas Quirlen des Milchozeans' },
+  ...TAFELN_RAHU.map((x) => ({ ...x, von: x.von + RAHU_AB, bis: x.bis + RAHU_AB })),
+  { von: AUSKLANG + 5.5, bis: AUSKLANG + 12, titel: 'Samudra Manthan –\nDas Quirlen des Milchozeans' },
 ];
+// Einführung: Die Tafeln folgen mit kurzer Pause aufeinander
+const EINF = EINFUEHRUNG.reduce((l, x) => { const von = l.length ? l.at(-1).bis + 0.9 : 1.2; l.push({ ...x, von, bis: von + x.dauer }); return l; }, []), EINF_ENDE = EINF.at(-1).bis + 0.3;
 const RAUB = V(-36, 23, -211), KRUG = 6.4; // Krug über der Reihe der Asuras, Höhe in Metern
 
 const lade = (url) => new Promise((ok, nein) => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => nein(new Error('Bild fehlt: ' + url.slice(0, 80))); b.src = url; });
@@ -161,7 +170,7 @@ class Ballen {
 
 export class Schaetze {
   constructor(kamera, figuren) {
-    Object.assign(this, { kamera, figuren, rast: 0, jubel: 0, schau: 0, schatten: 0, ziel: V(0, 0, 0), mohiniX: -99, flackern: 0, gruppe: new THREE.Group(), moment: -1, t: 0, lauf: false, vorbei: false, warten: 0, wild: 0, rueck: 0, ende: 0, stimmung: V(1, 1, 1), gestalten: [] });
+    Object.assign(this, { kamera, figuren, rast: 0, jubel: 0, schau: 0, schatten: 0, ziel: V(0, 0, 0), mohiniX: -99, flackern: 0, gruppe: new THREE.Group(), hervor: { deva: 0, asura: 0, meer: 0, berg: 0, schlange: 0, schildkroete: 0 }, erzaehlt: false, einf: EINF_ENDE, moment: -1, t: 0, lauf: false, vorbei: false, warten: 0, wild: 0, rueck: 0, ende: 0, stimmung: V(1, 1, 1), gestalten: [] });
     const r = rng(99); this.z = Array.from({ length: 90 }, () => [r(), r(), r(), r()]);
     const tex = ballenBild();
     this.schaum = new Ballen(46, tex, '#8fb0b5', '#f4efe2', '#64868f');
@@ -170,6 +179,8 @@ export class Schaetze {
     this.gruppe.add(this.schaum.netz, this.gift.netz, this.schluck.netz);
     // Finale: Krug, Lichtschein (0 Krug, 1 Hülle, 2 bis 10 Devas, danach Funken)
     this.krug = krug(); this.schein = new Ballen(56, scheinBild(), '#f3c763', '#fff6d6', '#fff'); this.schein.netz.renderOrder = 4; this.gruppe.add(this.krug, this.schein.netz);
+    this.rahu = new Rahu(new Ballen(30, this.schein.netz.material.uniforms.uTex.value, '#f3c763', '#fff6d6', '#fff')); this.gruppe.add(this.rahu.gruppe);
+    this.weiser = new Ballen(6, this.schein.netz.material.uniforms.uTex.value, '#f3c763', '#fff6d6', '#fff'); this.weiser.netz.renderOrder = 4; this.gruppe.add(this.weiser.netz); // Lichter der Einführung
     // Leuchten und Schaum auf dem Wasser
     this.fu = { uKraft: { value: 0 }, uFarbe: { value: new THREE.Color('#fff') }, uDreh: { value: 0 } };
     const f = new THREE.CircleGeometry(1, 72); f.rotateX(-Math.PI / 2);
@@ -197,12 +208,18 @@ export class Schaetze {
     const g = (this.mohini = new Gestalt('mohini', await mo, BILDER.mohini.eigen)); g.gu.uFarbe.value.set('#f9e0b0'); g.u.uLicht.value.set('#f9e0b0'); this.gruppe.add(g.o);
   }
   get laeuft() { return this.lauf; }
-  vonVorn() { this.lauf = true; this.vorbei = false; this.moment = -1; this.warten = 0; }
-  springe(n) { this.lauf = true; this.vorbei = false; this.moment = n; this.t = 0; }
+  // Solange die Einführung nicht erzählt ist, ruht das Quirlen
+  get wartet() { return !this.erzaehlt; }
+  vonVorn() { this.lauf = true; this.vorbei = false; this.moment = -1; this.t = 0; this.warten = 0; this.einf = 0; this.erzaehlt = false; }
+  weiter() { // Taste N: Einführung überspringen, sonst zum nächsten Moment
+    if (!this.lauf) return; if (!this.erzaehlt) { this.einf = EINF_ENDE; this.erzaehlt = true; } else if (this.moment < 4) this.springe(this.moment + 1); else if (this.t < RAHU_AB) this.t = RAHU_AB; else if (this.t < FIN.ruhe) this.t = FIN.ruhe;
+  }
+  springe(n) { this.einf = EINF_ENDE; this.erzaehlt = true; this.lauf = true; this.vorbei = false; this.moment = n; this.t = 0; }
 
   schritt(dt, zeit, aufTerrasse, wucht) {
     if (aufTerrasse && !this.lauf && !this.vorbei) this.vonVorn();
-    if (this.lauf && this.moment < 0) { if (wucht > 0.98) this.warten += dt; if (this.warten > WARTEN) { this.moment = 0; this.t = 0; } }
+    if (this.lauf && !this.erzaehlt) { const x = EINF.find((x) => this.einf < x.bis); this.einf += x && this.einf >= x.von ? stimme.schritt(dt, x.text, x.dauer, x.bis - this.einf) : dt; if (this.einf >= EINF_ENDE) this.erzaehlt = true; }
+    else if (this.lauf && this.moment < 0) { if (wucht > 0.98) this.warten += dt; if (this.warten > WARTEN) { this.moment = 0; this.t = 0; } }
     else if (this.lauf) {
       const M = MOMENTE[Math.min(3, this.moment)], von = this.moment ? M.auf[0] : 2.5, bis = M.ab[1] - 0.6, x = this.moment < 4 ? { text: M.text, von, bis } : TAFELN.find((x) => this.t < x.bis);
       this.t += x && this.t >= x.von ? stimme.schritt(dt, x.text ?? x.titel, x.bis - x.von, x.bis - this.t) : dt;
@@ -226,7 +243,10 @@ export class Schaetze {
       const raub = smooth(5.5, 8.5, t) * (1 - smooth(17.5, 20.5, t)), flackern = 0.5 + 0.28 * Math.sin(zeit * 5.1) + 0.22 * Math.sin(zeit * 8.7 + 1.3);
       ziel.set(1.04, 1.02, 0.95).lerp(V(0.99 + 0.1 * flackern, 0.74 + 0.07 * flackern, 0.7 + 0.06 * flackern), raub).lerp(V(1.07, 1.01, 0.88), smooth(20, 24, t)).lerp(V(1.0, 0.94, 0.8), smooth(35, 39, t)).lerp(V(1.17, 1.06, 0.79), smooth(FIN.ruhe, FIN.ruhe + 6, t));
     }
+    this.rahu.schritt(fin && !this.vorbei ? t - RAHU_AB : -99, zeit, this.kamera, this.mohiniHand ?? RAUB); if (this.rahu.dunkel > 0) ziel.lerp(V(0.36, 0.34, 0.5), this.rahu.dunkel);
     this.stimmung.lerp(ziel, 1 - Math.exp(-dt * (fin && t < 18 ? 5 : 2.2))); U.uStimmung.value.copy(this.stimmung);
+
+    this.einfuehrung(dt, zeit);
 
     // Gestalten
     const kam = this.kamera.position;
@@ -275,7 +295,17 @@ export class Schaetze {
     // Texttafel: vom Aufsteigen bis die Gestalt ihren Platz hat
     let nr = an && !this.vorbei && t > (n === 0 ? 2.5 : M.auf[0]) && t < M.ab[1] - 0.6 ? n : -1;
     if (fin && !this.vorbei) { nr = TAFELN.findIndex((x) => t > x.von && t < x.bis); if (nr >= 0) nr += 4; }
-    if (nr !== this.tafelNr) { this.tafelNr = nr; const y = nr < 0 ? null : nr < 4 ? M : TAFELN[nr - 4]; stimme.sage(y ? y.text ?? y.titel : null); this.tafel.classList.toggle('da', nr >= 0); if (nr >= 0) { const x = nr < 4 ? M : TAFELN[nr - 4]; this.tafel.classList.toggle('schlicht', !x.titel); this.tafel.classList.toggle('schluss', !x.text); this.tafel.querySelector('h2').textContent = x.titel ?? ''; this.tafel.querySelector('p').textContent = x.text ?? ''; } }
+    const ei = this.erzaehlt ? -1 : EINF.findIndex((x) => this.einf > x.von && this.einf < x.bis); if (ei >= 0) nr = 100 + ei;
+    if (nr !== this.tafelNr) { this.tafelNr = nr; const y = nr < 0 ? null : nr >= 100 ? EINF[nr - 100] : nr < 4 ? M : TAFELN[nr - 4]; stimme.sage(y ? y.text ?? y.titel : null); this.tafel.classList.toggle('da', nr >= 0); if (nr >= 0) { const x = y; this.tafel.classList.toggle('schlicht', !x.titel); this.tafel.classList.toggle('schluss', !x.text); this.tafel.querySelector('h2').textContent = x.titel ?? ''; this.tafel.querySelector('p').textContent = x.text ?? ''; } }
+  }
+
+  // Während der Einführung leuchtet auf, wovon gerade die Rede ist
+  einfuehrung(dt, zeit) {
+    const jetzt = this.erzaehlt ? null : EINF.find((x) => this.einf > x.von && this.einf < x.bis), h = this.hervor, L = this.weiser; for (const k in h) h[k] += clamp((jetzt?.licht.includes(k) ? 1 : 0) - h[k], -dt / 1.2, dt / 1.2);
+    L.netz.visible = Object.values(h).some((v) => v > 0.01); if (!L.netz.visible) return;
+    const puls = 1 + 0.05 * Math.sin(zeit * 2), reihe = (i, [a, b], v) => { const p = punkt((a + b) / 2); L.setze(i, p.x, p.y + 1, p.z - 6, 46 * puls, 0, 0.6 * v); }, k = punkt(BAHN.s1);
+    reihe(0, BAHN.schwanzReihe, h.deva); reihe(1, BAHN.kopfReihe, h.asura); L.setze(2, ORT.x, wasserY(ORT.x, ORT.z) + 2, ORT.z, 52 * puls, 0, 0.75 * h.meer);
+    L.setze(3, MANDARA.x, 75, MANDARA.z - 40, 200 * puls, 0, 0.75 * h.berg); L.setze(4, k.x - 13, k.y + 13, k.z - 10, 62 * puls, 0, 0.75 * h.schlange); L.setze(5, SCHILD.x, 10, SCHILD.z + 12, 50 * puls, 0, 0.4 * h.schildkroete); L.fertig();
   }
 
   // Wie weit ein Deva bei x schon vom Licht des Amrita beschienen ist
@@ -301,6 +331,7 @@ export class Schaetze {
     // Auf dem Weg wendet sie sich zu den Devas, ihre offene Hand weist dann zu ihnen
     const dreh = Math.cos(Math.PI * smooth(FIN.schweben[0] - 0.2, FIN.schweben[0] + 1.8, t)); g.koerper.scale.x = Math.sign(dreh || 1) * Math.max(0.04, Math.abs(dreh));
     const kraft = 0.75 * (1 - weg); g.gu.uKraft.value = kraft * (1 + 0.05 * Math.sin(zeit * 1.6)); g.u.uGlanz.value = kraft * 0.8; this.ziel.copy(g.o.position); g.o.updateMatrixWorld();
+    this.mohiniHand = g.punkt([m[0], m[1]]); this.mohiniHand.x = 2 * x - this.mohiniHand.x; this.mohiniHand.z += 2;
     // Lichtschein
     S.netz.visible = true; const vor = V(0, 0, 0).subVectors(kam, p).normalize();
     S.setze(0, p.x - vor.x * 3, p.y - vor.y * 3, p.z - vor.z * 3, gr * 3.4 * (1 + 0.06 * Math.sin(zeit * 2.3)), 0, K.visible ? 0.95 * da : 0);
@@ -308,10 +339,10 @@ export class Schaetze {
     S.setze(1, p.x + vor.x * 7, hy, p.z + vor.z * 7, mix(8, 46, smooth(FIN.huelle[0], FIN.huelle[1], t)), 0, h);
     this.figuren.alle.filter((f) => f.art === 'deva').forEach((f, i) => { const go = this.gold(f.mitte.x), blitz = this.vorbei ? 0 : Math.sin(Math.PI * go); S.setze(2 + i, f.mitte.x, f.mitte.y + 1.6, f.mitte.z - 2.2, 11 + 6 * blitz, 0, go * (0.8 + 0.06 * Math.sin(zeit * 1.4 + i)) + 0.3 * blitz); });
     // Funken: steigen aus Dhanvantari auf, später rieseln sie aus Mohinis Krug zu den Devas
-    const f1 = smooth(1, 2.5, t) * (1 - smooth(6, 8.5, t)), f2 = smooth(FIN.schweben[1] - 1, FIN.schweben[1] + 0.5, t) * (1 - smooth(FIN.schweben[2], FIN.schweben[2] + 1.5, t)), hand = g.punkt([m[0], m[1]]); hand.x = 2 * x - hand.x;
+    const gast = smooth(RAHU_AB + 1.5, RAHU_AB + 3, t) * (1 - smooth(RAHU_AB + 8, RAHU_AB + 10, t)), f1 = smooth(1, 2.5, t) * (1 - smooth(6, 8.5, t)), f2 = smooth(FIN.schweben[1] - 1, FIN.schweben[1] + 0.5, t) * (1 - smooth(FIN.schweben[2], FIN.schweben[2] + 1.5, t)) + gast, hand = g.punkt([m[0], m[1]]); hand.x = 2 * x - hand.x;
     for (let i = 11; i < S.n; i++) { const [a, b, c, e] = this.z[i], l = (zeit * (0.22 + 0.2 * a) + b) % 1, k = Math.sin(Math.PI * l);
       if (f1 > 0) S.setze(i, d.x + (c - 0.5) * 12 + Math.sin(zeit + i) * 0.8, wo[1] + e * 20 + l * 9, d.z + 2, (0.5 + 0.9 * a) * f1, 0, k * f1);
-      else S.setze(i, hand.x + (c - 0.35) * 9 * l, hand.y - 13 * l * l, hand.z + 1, 0.5 + 0.8 * a, 0, k * f2); }
+      else S.setze(i, hand.x + (c - 0.35) * 9 * l * (1 - gast) - gast * l * (11 + 3 * c), hand.y - 13 * l * l, hand.z + 1 + 34 * gast * l, 0.5 + 0.8 * a, 0, k * f2); }
     S.fertig();
   }
 }

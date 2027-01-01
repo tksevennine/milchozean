@@ -37,6 +37,8 @@ AUSSPRACHE = {
     'Neranjara': 'Nerandschara',
     'Uruvela': 'Uruwela',
     'Brahma': 'Bramma',
+    'Svarbhanu': 'Swarbaanu',
+    'Vasuki': 'Wassuki',
 }
 
 def gesprochen(t):
