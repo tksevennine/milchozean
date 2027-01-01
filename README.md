@@ -60,3 +60,7 @@ Das Meer steigt zum Horizont hin leicht an, wie in der gekippten Perspektive der
 `node scripts/shots-schaetze.mjs` macht Screenshots aller vier Momente und des Finales von der Terrasse. `node scripts/shots-rahu.mjs` zeigt Einführung und Rahu, `node scripts/shots-ganesha.mjs` zeigt die Ganesha-Geschichte, `node scripts/shots-yama.mjs` die von Nachiketa, `node scripts/shots-bodhi.mjs` die von Buddha, `node scripts/shots-janaka.mjs` die Szene an Janakas Hof. `node scripts/schaetze-malen.mjs` malt die vorläufigen Bilder neu.
 
 `node scripts/shots.mjs [namen]` macht Screenshots fester Blickpunkte nach `shots/`, `node scripts/pruefung.mjs` testet Steuerung, Grenzen, Quirlen und Touch, `node scripts/pruefung-yama.mjs` Yamas Welt und das Tor, `node scripts/pruefung-bodhi.mjs` dasselbe für den Bodhi-Baum, `node scripts/pruefung-stimme.mjs [szene]` die Erzählerstimme, `node scripts/pruefung-klang.mjs [ort ...]` Musik und Klänge. Alle brauchen Playwright mit Chromium, das nicht zu den Abhängigkeiten gehört.
+
+## Handy und Tablet
+
+Auf Handys und Tablets läuft eine leichte Fassung (`src/geraet.js`, `src/nachlader.js`): Netze und Bilder liegen kleiner im Speicher, und von den fünf fernen Szenen ist höchstens eine geladen, gebaut wird sie erst beim Hingehen. Am Rechner ändert sich nichts. `?leicht` und `?voll` an der Adresse erzwingen die eine oder andere Fassung. Prüfung: `node scripts/pruefung-handy.mjs`. Eine neue Szene gehört in `BAU` in `src/main.js` und in `zone` in `src/nachlader.js`.

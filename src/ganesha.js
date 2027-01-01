@@ -62,9 +62,9 @@ function blueten() {
 const DUNKEL = new THREE.Vector3(0.6, 0.6, 0.74), ZORN = new THREE.Vector3(0.95, 0.72, 0.64), SEGEN = new THREE.Vector3(1.08, 1.02, 0.88), EINS = new THREE.Vector3(1, 1, 1);
 
 export class GaneshaSzene {
-  constructor() {
+  constructor(berg = kailash()) {
     this.gruppe = new THREE.Group(); this.ort = new THREE.Group(); this.ort.position.set(KAIL.x, KAIL.y, KAIL.z); this.ort.rotation.y = Math.PI / 2;
-    this.berg = kailash(); this.haus = palast();
+    this.berg = berg; this.haus = palast();
     const f = (this.f = { sitz: shivaSitzend(), shiva: shiva(), parvati: parvati(), ganesha: ganesha(), elefant: elefant(), ganas: [0, 1, 2, 3].map(gana) });
     this.alle = [f.sitz, f.shiva, f.parvati, f.ganesha, f.elefant, ...f.ganas];
     // der getragene Kopf: gleiche Form wie auf dem Elefanten
@@ -169,4 +169,4 @@ export class GaneshaSzene {
   }
 }
 
-export { schein, spur, wert };
+export { schein, spur, wert, kailash };

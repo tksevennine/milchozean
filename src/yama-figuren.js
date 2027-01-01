@@ -174,7 +174,7 @@ export { elefant };
 /* ---------- Der Wagen des Gleichnisses, ganz aus Licht. Fahrtrichtung +x ---------- */
 export function lichtwagen() {
   const u = { uK: { value: 0 }, uZeit: U.uZeit }, o = new THREE.Group(), mat = (dach) => new THREE.ShaderMaterial({ uniforms: u, transparent: true, vertexColors: true,
-    vertexShader: `varying vec3 vN,vE,vC,vP; attribute float aBone; uniform float uZeit; void main(){ vec3 p=position; float wz=uZeit*3.-p.x*1.7+p.y*2.3; p+=aBone*vec3(sin(wz)*.10,sin(wz*.7+1.)*.05,cos(wz*.8)*.12); vP=p; vC=color; vec4 w=modelViewMatrix*vec4(p,1.); vN=normalMatrix*normal; vE=-w.xyz; gl_Position=projectionMatrix*w; }`,
+    vertexShader: `varying vec3 vN,vE,vC,vP; attribute float aBone; uniform float uZeit; void main(){ vec3 p=position; float wz=uZeit*3.-p.x*1.7+p.y*2.3; p+=aBone*vec3(sin(wz)*.10,sin(wz*.7+1.)*.05,cos(wz*.8)*.12); vP=p; vC=color.rgb; vec4 w=modelViewMatrix*vec4(p,1.); vN=normalMatrix*normal; vE=-w.xyz; gl_Position=projectionMatrix*w; }`,
     fragmentShader: `varying vec3 vN,vE,vC,vP; uniform float uK,uZeit; void main(){ float r=1.-abs(dot(normalize(vN),normalize(vE))); float l=dot(vC,vec3(.3,.59,.11)); float auf=smoothstep(0.,1.,uK*2.6-(vP.x+1.8)*.24); vec3 c=mix(vec3(.74,.43,.19),vec3(1.,.88,.58),smoothstep(.45,1.05,l*.62+r*.75)); c=mix(c,vec3(1.,.97,.84),smoothstep(.55,.95,r)); gl_FragColor=vec4(c,auf*(.72+.28*r)); }` });
   const s = new Sammler(), eck = (w, h, d, x, y, z, f = GOLD) => s.K(new THREE.BoxGeometry(w, h, d), f, [x, y, z]);
   // Körper: der Wagen

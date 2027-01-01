@@ -1,4 +1,5 @@
 // Krishna und Arjuna: ausgearbeitete Figuren mit gemaltem Gesicht. Blick nach +z, Maße in Metern, Ursprung in der Sitzfläche.
+import { LEICHT } from './geraet.js';
 import * as THREE from 'three';
 import { V, dreh, farbe, kontur } from './geo.js';
 import { malfarbe, tusche, bild } from './paint.js';
@@ -29,7 +30,7 @@ export function kopfnetz(a = 72, b = 56) {
 }
 
 export function gesicht({ haut, dunkel, lippe, iris, bart, tilak, senk = 0, braue = '#241815' }) {
-  const c = document.createElement('canvas'), S = 1024; c.width = c.height = S; const g = c.getContext('2d');
+  const c = document.createElement('canvas'), S = LEICHT ? 512 : 1024; c.width = c.height = S; const g = c.getContext('2d');
   // Einheit Meter, Ursprung Kopfmitte
   g.fillStyle = haut; g.fillRect(0, 0, S, S); g.translate(S / 2, S / 2); g.scale(S / 0.18, -S / 0.25); g.lineCap = g.lineJoin = 'round';
   const fleck = (x, y, r, f, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, f); q.addColorStop(1, f.length > 7 ? f.slice(0, 7) + '00' : f + '00'); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.globalAlpha = 1; };

@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { rng } from './world.js';
+import { LEICHT } from './geraet.js';
 
 const TAU = Math.PI * 2;
 function leinwand(w, h, malen, wrap = THREE.RepeatWrapping) {
   const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  malen(c.getContext('2d'), w, h);
+  const k = LEICHT && w > 1024 ? 1024 / w : 1, g = c.getContext('2d');
+  c.width = w * k; c.height = h * k; g.scale(k, k);
+  malen(g, w, h);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = wrap;
   t.anisotropy = 4;

@@ -44,7 +44,7 @@ void main(){
   vec3 p=position, n=${linie ? 'aKontur' : 'normal'};
   vC=vec3(1.); 
   #ifdef USE_COLOR
-  vC=color;
+  vC=color.rgb; // vec4 in der leichten Fassung
   #endif
   vUv=uv; vO=position; vON=normal;
   ${haken.main || ''}

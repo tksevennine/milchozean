@@ -47,10 +47,12 @@ const C = (h) => new THREE.Color(h), TAG = {
 const VERLAUF = [[0, 'mittag'], [T[1] + 9, 'mittag'], [T[2] + 4, 'abend'], [T[2] + 12, 'abend'], [T[3] + 8, 'nacht'], [T[4] + 2, 'nacht'], [T[4] + 7, 'mara'], [T[7] + 10, 'mara'], [T[8] + 2, 'nacht'], [T[9], 'tief'], [T[10] + 9, 'tief'], [T[11] + 1.5, 'frueh'], [T[12] + 2, 'frueh'], [T[13] + 5, 'morgen'], [ENDE, 'morgen']];
 const MITTE = 2.5; // Brusthöhe des Sitzenden
 
+export const bodhiTal = () => ({ talTor: talTor() });
+
 export class BodhiSzene {
-  constructor() {
+  constructor(tal = bodhiTal()) {
     this.szene = new THREE.Scene(); this.ort = new THREE.Group(); this.ort.position.set(BODHI.x, BODHI.y, BODHI.z); this.szene.add(this.ort);
-    this.himmel = himmel(); this.wiese = wiese(); this.baum = bodhibaum(); this.sitz = sitz(); this.tor = torana(); this.tor.position.set(0, 0, BODHI.tor); this.tor.rotation.y = Math.PI; this.talTor = talTor();
+    this.himmel = himmel(); this.wiese = wiese(); this.baum = bodhibaum(); this.sitz = sitz(); this.tor = torana(); this.tor.position.set(0, 0, BODHI.tor); this.tor.rotation.y = Math.PI; this.talTor = tal.talTor;
     const f = (this.f = { mager: buddhaSitzend({ mager: true }), isst: buddhaSitzend(), geht: siddharthaGeht(), sitzt: buddhaSitzend({ gross: 2.8 }), schale: schale(), sujata: sujata(), gras: sotthiya(), fuenf: [0, 1, 2, 3, 4].map(gefaehrte), elefant: girimekhala(), mara: mara(), toechter: toechter(), erde: erde(), brahma: gottheit({ tuch: '#e9dcba', schal: '#c77a5a' }), sakka: gottheit({ haut: '#c9a06c', tuch: '#3f6d74', schal: '#d9a93f' }), goetter: [gottheit({ tuch: '#b5563f', schal: '#e6d4a4', gross: 1.5 }), gottheit({ haut: '#d2a078', tuch: '#6f8449', schal: '#e0b9a0', gross: 1.5 }), gottheit({ tuch: '#d9a93f', schal: '#4f7079', gross: 1.5 }), gottheit({ haut: '#d2a078', tuch: '#8d6f93', schal: '#e9dcba', gross: 1.5 })], hirsche: [hirsch(), hirsch({ geweih: false, gross: 1.1 })] });
     this.alle = [f.mager, f.isst, f.geht, f.sitzt, f.schale, f.sujata, f.gras, ...f.fuenf, f.elefant, f.mara, ...f.toechter, f.erde, f.brahma, f.sakka, ...f.goetter, ...f.hirsche]; for (const a of this.alle) if (a.hoch) a.k.position.y = a.hoch * a.gross;
     const setz = (a, x, y, z, dr) => { a.o.position.set(x, y, z); a.o.rotation.y = dr; };

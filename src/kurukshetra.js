@@ -59,20 +59,22 @@ function schein() {
   const o = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), m); o.frustumCulled = false; o.renderOrder = 12; return o;
 }
 
+const stelleWagen = (w) => { w.scale.setScalar(GROSS); w.rotation.y = GIER; w.position.set(KURU.x, gelaende(KURU.x, KURU.z), KURU.z); return w; };
+// Wagen und Torpfeiler als Hindernisse
+export function feldKreise() {
+  const w = stelleWagen(new THREE.Object3D()), k = [-4, 4].map((a) => ({ x: wegX(TOR) + a, z: TOR, r: 0.8 }));
+  for (let x = -1.2; x <= 4.8; x += 0.75) { const p = w.localToWorld(V(x, 0, 0)); k.push({ x: p.x, z: p.z, r: x < 1.9 ? 2.4 : 3.8 }); }
+  return k;
+}
+
 export class Kurukshetra {
   constructor() {
     this.gruppe = new THREE.Group(); this.heere = new Heere(); this.wagen = gitaWagen(); this.glut = glut(); this.schein = schein();
-    const w = this.wagen; w.scale.setScalar(GROSS); w.rotation.y = GIER; w.position.set(KURU.x, gelaende(KURU.x, KURU.z), KURU.z);
+    const w = stelleWagen(this.wagen);
     this.gruppe.add(tor(), this.heere.gruppe, w, this.schein, this.glut);
     this.gruppe.updateMatrixWorld(true); this.schein.position.copy(w.localToWorld(V(1.06, DECK + 1.9, 0.1)));
     this.spricht = { krishna: 0, arjuna: 0 }; this.nr = -1; this.t = 0; this.an = false; this.tafel = document.getElementById('tafel');
     this.tiefe = 0;
-  }
-  // Wagen und Torpfeiler als Hindernisse
-  kreise() {
-    const k = [-4, 4].map((a) => ({ x: wegX(TOR) + a, z: TOR, r: 0.8 }));
-    for (let x = -1.2; x <= 4.8; x += 0.75) { const p = this.wagen.localToWorld(V(x, 0, 0)); k.push({ x: p.x, z: p.z, r: x < 1.9 ? 2.4 : 3.8 }); }
-    return k;
   }
   // zurück an den Anfang des Gesprächs
   vonVorn() { this.nr = -1; this.t = 0; this.fertig = this.rueckweg = false; }

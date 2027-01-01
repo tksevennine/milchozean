@@ -57,3 +57,6 @@ button:disabled { background: #a78d74; cursor: wait; }
 #quellen summary { cursor: pointer; } #quellen p { margin: 4px 0; max-height: 40vh; overflow: auto; text-align: left; }
 #quellen[open] { background: #ecdfbf; border: 1px solid #6d3b2b; width: max-content; }
 @media (min-width: 900px) { #quellen { left: auto; right: 42px; bottom: 42px; transform: none; } }
+/* Auf dem Handy: während eine Szene gebaut wird */
+#schleier { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 40px; font-size: 19px; text-align: center; background: #d9c9a3; }
+#schleier[hidden], #schleier button[hidden] { display: none; }

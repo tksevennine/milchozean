@@ -1,5 +1,6 @@
 // Erzählerstimme: liest jede Texttafel vor, für die in stimme/stimmen.json eine Aufnahme steht.
 // Der Schlüssel ist der Text selbst. Ändert sich ein Text, schweigt die Stimme, bis er neu eingesprochen ist (scripts/einsprechen.py).
+import { LEICHT, entpacke } from './geraet.js';
 import AUFNAHMEN from '../stimme/stimmen.json';
 const DATEIEN = import.meta.glob('../stimme/*.mp3', { eager: true, query: '?url', import: 'default' });
 
@@ -24,8 +25,9 @@ class Stimme {
     if (!this.puffer.has(a.datei)) this.puffer.set(a.datei, (async () => {
       const url = DATEIEN[`../stimme/${a.datei}`]; let roh;
       if (url.startsWith('data:')) roh = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer; else roh = await (await fetch(url)).arrayBuffer();
-      return this.ctx.decodeAudioData(roh);
+      return entpacke(this.ctx, roh);
     })().catch((e) => { console.warn('Aufnahme nicht abspielbar', a.datei, e); return null; }));
+    if (LEICHT) for (const k of [...this.puffer.keys()].slice(0, -3)) if (k !== a.datei) this.puffer.delete(k); // nur die letzten Aufnahmen behalten
     return this.puffer.get(a.datei);
   }
   // Die Tafel zeigt jetzt diesen Text (null: keine Tafel)

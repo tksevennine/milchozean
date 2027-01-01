@@ -7,6 +7,7 @@ import { V, dreh } from './geo.js';
 import { Sammler, lage, kugel, ring } from './form.js';
 import { pferd, elefant } from './tiere.js';
 import { rad } from './wagen.js';
+import { schlank } from './geraet.js';
 
 const TUCH = '#fefefe', GOLD = '#c39a4a', STAHL = '#8f9296', HOLZ = '#7a5a3c';
 // Pandavas im Westen hell und erdig, Kauravas im Osten dunkler
@@ -92,7 +93,7 @@ export class Heere {
     this.mat = malfarbe({ vert: TOENEN }); this.linie = tusche({ vert: TOENEN, dicke: 0.8 });
     SEITEN.forEach((S, i) => { this.baue(S, rng(90 + i)); });
   }
-  geo(bau, ton = TUCH) { return [1, 0].map((f) => { const s = new Sammler(ton); bau(s, f); return s.fertig(); }); }
+  geo(bau, ton = TUCH) { return [1, 0].map((f) => { const s = new Sammler(ton); bau(s, f); return schlank(s.fertig()); }); }
   // Exemplare nach Abschnitten bündeln, je Abschnitt eine feine und eine grobe Fassung
   schar(geos, liste, weit) {
     const teile = new Map(); for (const e of liste) { const k = Math.floor(e.z / 45); if (!teile.has(k)) teile.set(k, []); teile.get(k).push(e); }
@@ -100,7 +101,7 @@ export class Heere {
       const tuch = new THREE.InstancedBufferAttribute(new Float32Array(es.length * 3), 3), c = new THREE.Color(); es.forEach((e, i) => c.set(e.f).toArray(tuch.array, i * 3));
       const st = { mitte: V(), r: 0, fein: null, grob: null, weit };
       geos.forEach((g, k) => {
-        const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); // Puffer gemeinsam nutzen
+        const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); q.setIndex(g.index); // Puffer gemeinsam nutzen
         q.setAttribute('aTuch', tuch); const o = new THREE.Group();
         for (const m of k ? [this.mat] : [this.mat, this.linie]) { const I = new THREE.InstancedMesh(q, m, es.length); es.forEach((e, i) => I.setMatrixAt(i, e.m)); I.computeBoundingSphere(); o.add(I); st.mitte.copy(I.boundingSphere.center); }
         st[k ? 'grob' : 'fein'] = o; o.visible = !!k; this.gruppe.add(o);

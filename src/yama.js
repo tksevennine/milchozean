@@ -41,10 +41,16 @@ const W = {
 };
 const D_NACHT = new THREE.Color('#7d6070'), D_TAG = new THREE.Color('#e3ba92'), L_NACHT = new THREE.Vector3(0.84, 0.81, 0.93), L_TAG = new THREE.Vector3(1.06, 0.99, 0.88);
 
+// Was von Yamas Welt im Tal steht: das Tor und seine zwei Flammen
+export function yamaTal() {
+  const tor = talTor(), T0 = YAMA.talTor, dr = tor.rotation.y, y0 = gelaende(T0.x, T0.z);
+  return { talTor: tor, talFeuer: flammen([-1, 1].map((s) => [T0.x + s * 2.5 * Math.cos(dr) + Math.sin(dr), y0 + 1.15, T0.z - s * 2.5 * Math.sin(dr) + Math.cos(dr), 0.42])) };
+}
+
 export class YamaSzene {
-  constructor() {
+  constructor(tal = yamaTal()) {
     this.szene = new THREE.Scene(); this.ort = new THREE.Group(); this.ort.position.set(YAMA.x, YAMA.y, YAMA.z); this.szene.add(this.ort);
-    this.himmel = nachthimmel(); this.haus = haus(); this.tor = weltentor(); this.tor.position.set(0, 0, YAMA.tor); this.tor.rotation.y = Math.PI; this.talTor = talTor(); // im Tal
+    this.himmel = nachthimmel(); this.haus = haus(); this.tor = weltentor(); this.tor.position.set(0, 0, YAMA.tor); this.tor.rotation.y = Math.PI; Object.assign(this, tal);
     const f = (this.f = { yama: yama(), thront: yamaSitzend(), knabe: nachiketa(), sitzt: nachiketaSitzend(), bueffel: bueffel(), hunde: [hund(false), hund(true)], elefant: elefant(), ross: ross(), tanz: [taenzerin(0), taenzerin(1)], schatz: schatz() });
     this.alle = [f.yama, f.thront, f.knabe, f.sitzt, f.bueffel, ...f.hunde, f.elefant, f.ross, ...f.tanz, f.schatz]; for (const a of this.alle) if (a.hoch) a.k.position.y = a.hoch * a.gross;
     const setz = (a, x, z, dr) => { a.o.position.set(x, P, z); a.o.rotation.y = dr; };
@@ -61,7 +67,6 @@ export class YamaSzene {
     const fl = [...LAMPEN.map((x) => [x, P * 2 / 3 + 0.42, 6.3, 0.5]), [ALTAR[0], P + 0.94, ALTAR[1], 1.45], [-6.7, P + 2.02, 0.9, 1], [6.7, P + 2.02, 0.9, 1]];
     for (let i = 1; i < 24; i += 4) { const z = 29.8 + i * 0.63, y = yamaBoden(0, z); for (const s of [-1, 1]) fl.push([s * 2.45, y + 1.14, z, 0.42]); }
     for (const s of [-1, 1]) fl.push([s * 2.5, 1.15, YAMA.tor - 1, 0.42]); this.feuer = flammen(fl);
-    const T0 = YAMA.talTor, dr = this.talTor.rotation.y, y0 = gelaende(T0.x, T0.z); this.talFeuer = flammen([-1, 1].map((s) => [T0.x + s * 2.5 * Math.cos(dr) + Math.sin(dr), y0 + 1.15, T0.z - s * 2.5 * Math.sin(dr) + Math.cos(dr), 0.42]));
     this.wagen = lichtwagen(); this.licht = { selbst: schein(1.5, '#fbe0a0'), herzN: schein(0.9, '#f6cf7a'), herzY: schein(1.0, '#f6cf7a'), tuer: schein(8, '#f3cf7a'), gunst: schein(1.6, '#f6cf7a'), ab: schein(3.2, '#f3b56a') };
     // Schein ohne seitlichen Versatz: beim Vorziehen auf der Sichtlinie bleiben
     for (const l of Object.values(this.licht)) l.material.vertexShader = l.material.vertexShader.replace('c.z+=1.2;', 'c.xy*=(c.z+1.2)/c.z; c.z+=1.2;');

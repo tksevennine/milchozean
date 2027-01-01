@@ -1,5 +1,6 @@
 // Figuren der Ganesha-Geschichte: Parvati, Shiva, der Knabe Ganesha, die Ganas und der Elefant.
 // Blick nach +z, Ursprung in der Hüfte. Arme hängen an der Schulter und lassen sich drehen.
+import { schlank } from './geraet.js';
 import * as THREE from 'three';
 import { V, dreh, farbe, kontur, haut as flaeche } from './geo.js';
 import { malfarbe, tusche } from './paint.js';
@@ -29,6 +30,7 @@ export class Figur {
     const VERT = vert ? { kopf: GRUND.kopf + vert.kopf, main: vert.main + GRUND.main } : GRUND, un = { ...this.u, ...uniforms, uVer: { value: V(...ver) } };
     const frag = bild ? { kopf: FRAG.kopf + ' uniform sampler2D uGes;', main: 'c=vO.z>-.01?texture2D(uGes,vUv).rgb:texture2D(uGes,vec2(.5,.97)).rgb; randK=.22;' + FRAG.main } : FRAG;
     if (bild) un.uGes = { value: bild };
+    schlank(geo);
     const linie = new THREE.Mesh(geo, tusche({ vert: VERT, uniforms: un, dicke }));
     gruppe.add(new THREE.Mesh(geo, malfarbe({ vert: VERT, frag, uniforms: un })), linie); this.linien.push(linie);
   }

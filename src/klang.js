@@ -1,5 +1,6 @@
 // Klänge: Schleifen (Naturklänge, Tanpura), Musikphrasen, einzelne Ereignisse. Was wann klingt, steht in klangbild.js.
 // Alle Dateien baut scripts/klaenge-bauen.py. Spricht der Erzähler, treten Musik und Umgebung zurück.
+import { LEICHT, entpacke } from './geraet.js';
 import LISTE from '../klaenge/klaenge.json';
 const DATEIEN = import.meta.glob('../klaenge/*.mp3', { eager: true, query: '?url', import: 'default' });
 const RAND = 0.2; // so viel Wiederholung steht in jeder Schleifendatei vorn und hinten
@@ -20,7 +21,7 @@ class Klang {
     p = this.laden = this.laden.then(async () => {
       const url = DATEIEN[`../klaenge/${name}.mp3`]; let roh;
       if (url.startsWith('data:')) roh = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer; else roh = await (await fetch(url)).arrayBuffer();
-      return (p.da = await this.ctx.decodeAudioData(roh));
+      return (p.da = await entpacke(this.ctx, roh));
     }).catch((e) => { console.warn('Klang nicht abspielbar', name, e); return null; });
     p.zuletzt = this.ctx.currentTime; this.puffer.set(name, p); return p;
   }
@@ -72,7 +73,7 @@ class Klang {
       if (Math.abs(soll - s.wert) > 0.004 || (!soll && s.wert)) { s.wert = soll; s.g.gain.setTargetAtTime(soll, t, 0.9); }
       if (soll) s.stumm = 0; else if ((s.stumm += 0.1) > 7) { s.q.forEach((q) => q.stop()); s.g.disconnect(); this.schleifen.delete(s.name); }
     }
-    for (const [n, p] of this.puffer) if (p.da && t - p.zuletzt > 90 && !this.schleifen.has(n) && this.phrase?.name !== n && !bild.vorrat.includes(n)) this.puffer.delete(n); // Speicher freigeben
+    for (const [n, p] of this.puffer) if (p.da && t - p.zuletzt > (LEICHT ? 25 : 90) && !this.schleifen.has(n) && this.phrase?.name !== n && !bild.vorrat.includes(n)) this.puffer.delete(n); // Speicher freigeben
   }
   schalte(an = !this.an) {
     this.an = an; try { localStorage.setItem('klang', an ? 'an' : 'aus'); } catch { /* ohne Speicher gilt es nur für diesen Besuch */ }
