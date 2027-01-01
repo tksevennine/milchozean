@@ -62,6 +62,7 @@ const q = { zeit: 0, wucht: 0, takt: 0, an: false, zug: 0 };
 const TAKT = 9.5, WEG = 7;
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 const ABEND = new THREE.Vector3(1.05, 0.985, 0.9), STAUB = new THREE.Color('#dcc39a'), SONNE = U.uSonne.value.clone(), SONNE_FELD = new THREE.Vector3(0.1, 0.6, -0.72), SONNE_HOF = new THREE.Vector3(-0.6, 0.62, 0.42); let warSued = false, warWest = false, warOst = false;
+let zurueck = false; // gerade durch ein Tor ins Tal zurückgekehrt: Die Einladung am Tor schweigt, bis man sich entfernt hat
 let andere = null; // die abgetrennte Welt, in der man gerade ist: Yamas Haus oder der Bodhi-Baum
 const tafelWeg = () => { document.getElementById('tafel').classList.remove('da'); stimme.sage(null); };
 function welt(dt, sofort) { weltlauf(dt, sofort); if (klang.ctx) klang.schritt(dt, klangbild({ dt, st, q, schaetze, kuru, gan, jan, yama, bodhi, andere }), stimme.spricht); }
@@ -70,7 +71,7 @@ function weltlauf(dt, sofort) {
   if (st.aktiv && !((st.pos.x < YAMA.ab || st.pos.z < BODHI.abZ) && yama.durchsTor(st))) bodhi.durchsTor(st);
   const drueben = st.pos.x < YAMA.ab ? null : st.pos.z > BODHI.abZ ? bodhi : yama;
   if (drueben !== andere) { // Weltenwechsel: Die Tafel gehört dann der anderen Seite
-    tafelWeg(); if (andere) { andere.drin = false; andere.verlasse(); } andere = drueben; yama.auf = bodhi.auf = null;
+    tafelWeg(); zurueck = !drueben; if (andere) { andere.drin = false; andere.verlasse(); } andere = drueben; yama.auf = bodhi.auf = null;
     if (andere) andere.drin = true; else { schaetze.tafelNr = -1; kuru.auf = gan.auf = jan.auf = null; }
   }
   if (andere) return andere.schritt(dt, q.zeit, kamera, st.aktiv);
@@ -88,7 +89,8 @@ function weltlauf(dt, sofort) {
   else if (!suedlich) { if (warSued) { kuru.zeige(null); schaetze.tafelNr = -1; } schaetze.schritt(dt, q.zeit, terr && !st.flug && st.aktiv, q.wucht); }
   else if (!warSued) tafelWeg();
   warSued = suedlich; warWest = westlich; warOst = oestlich; jan.schritt(dt, q.zeit, kamera, oestlich && st.aktiv); gan.schritt(dt, q.zeit, kamera, westlich && st.aktiv); kuru.schritt(dt, q.zeit, kamera, suedlich && st.aktiv);
-  if (!suedlich && !westlich && !oestlich && schaetze.tafelNr < 0) yama.zeige(st.aktiv ? yama.amTor(st.pos) ?? bodhi.amTor(st.pos) : null); else yama.auf = null;
+  if (zurueck && [YAMA, BODHI].every(({ talTor: a }) => Math.hypot(st.pos.x - a.x, st.pos.z - a.z) > 14)) zurueck = false;
+  if (!suedlich && !westlich && !oestlich && schaetze.tafelNr < 0) yama.zeige(st.aktiv && !zurueck ? yama.amTor(st.pos) ?? bodhi.amTor(st.pos) : null); else yama.auf = null;
   U.uStimmung.value.copy(schaetze.stimmung).lerp(ABEND, kuru.tiefe); if (gan.tiefe > 0) U.uStimmung.value.multiply(tmpA.set(1, 1, 1).lerp(gan.stimmung, gan.tiefe)); if (jan.tiefe > 0) U.uStimmung.value.multiply(tmpA.set(1, 1, 1).lerp(jan.stimmung, jan.tiefe)); U.uDunst.value.set(DUNST).lerp(STAUB, kuru.tiefe);
   U.uSonne.value.copy(SONNE).lerp(SONNE_FELD, kuru.tiefe).lerp(SONNE_HOF, jan.tiefe).normalize(); // auf dem Feld kommt das Mallicht von vorn, damit Gesichter lesbar bleiben
   berge.scale.y = 1 - 0.36 * kuru.tiefe; berge.children.forEach((b, i) => (b.material.uniforms.uFern.value = [0.6, 0.75][i] * (1 - 0.48 * kuru.tiefe)));
