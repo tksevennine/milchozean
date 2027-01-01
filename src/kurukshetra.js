@@ -75,7 +75,7 @@ export class Kurukshetra {
     return k;
   }
   // zurück an den Anfang des Gesprächs
-  vonVorn() { this.nr = -1; this.t = 0; this.fertig = false; }
+  vonVorn() { this.nr = -1; this.t = 0; this.fertig = this.rueckweg = false; }
   zeige(x) {
     if (x === this.auf) return; this.auf = x; stimme.sage(x?.text ?? null); this.tafel.classList.toggle('da', !!x); if (!x) return;
     this.tafel.classList.remove('schlicht', 'schluss'); this.tafel.querySelector('h2').textContent = x.titel; this.tafel.querySelector('p').textContent = x.text;
@@ -85,6 +85,7 @@ export class Kurukshetra {
   schritt(dt, zeit, kam, hier) {
     const z = kam.position.z; this.gruppe.visible = z > 120 || kam.position.y > 40;
     this.tiefe = smooth(268, 372, z); this.glut.material.uniforms.uStark.value = this.tiefe * 0.94; this.glut.visible = this.tiefe > 0;
+    if (z > KURU.blick + 26) this.rueckweg = true; else if (z < TOR) this.rueckweg = false; // wer vom Feld zurückkommt, braucht keine Begrüßung mehr, erst wieder nach dem Tor
     if (!this.gruppe.visible) return;
     this.heere.schritt(kam.position);
     const d = Math.hypot(kam.position.x - KURU.x, z - KURU.z), nah = hier && d < (this.an ? 48 : 34);
@@ -95,7 +96,7 @@ export class Kurukshetra {
       { const n = Math.floor(this.t / (DAUER + PAUSE)); this.t += stimme.schritt(dt, GESPRAECH[n]?.text, DAUER, n * (DAUER + PAUSE) + DAUER + 0.6 - this.t); }
       const n = Math.floor(this.t / (DAUER + PAUSE)), im = this.t - n * (DAUER + PAUSE);
       if (n >= GESPRAECH.length) this.fertig = true; else { this.nr = n; if (im > 0.6 && im < DAUER + 0.6) x = GESPRAECH[n]; }
-    } else if (hier && !nah && z > KURU.blick - 26 && z < KURU.blick + 26) x = GRUSS;
+    } else if (hier && !nah && !this.rueckweg && z > KURU.blick - 26 && z < KURU.blick + 26) x = GRUSS;
     if (hier) this.zeige(x);
     for (const w of ['krishna', 'arjuna']) { // Wer spricht, bewegt den Kopf; der andere hört zu
       const s = (this.spricht[w] += (((x?.wer === w) ? 1 : 0) - this.spricht[w]) * (1 - Math.exp(-dt * 2))), f = this.wagen.userData[w], k = f.userData.kopf, a = w === 'arjuna' ? 1.7 : 0;
