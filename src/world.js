@@ -13,6 +13,8 @@ export const KAIL = { x: -345, z: 48, y: 26 };
 // Yamas Haus (Katha Upanishad): eine eigene Welt weit abseits, erreichbar durch das Tor im Tal. Die Türschwelle liegt bei (x, z), Front nach Süden
 export const YAMA = { x: 5000, z: 5000, y: 2, ab: 4000, tor: 52, talTor: { x: 14, z: 150 } };
 export const TERRASSE_Y = 1.05, FLUSS = { von: 31, bis: 43 };
+// Der Bodhi-Baum bei Uruvela: ebenfalls eine eigene Welt, weiter südlich im selben Streifen. Der Sitz liegt bei (x, z), Front nach Süden
+export const BODHI = { x: 5000, z: 8000, y: 2, abZ: 6500, tor: 31, talTor: { x: 80, z: 146 } };
 // König Janakas Hof in Videha, östlich des Tals. (x, z) ist die Mitte der Halle, die Front zeigt nach Westen.
 // Örtliches Maß dort: +z zum Betrachter (Westen), +x nach Süden. Rechts liegt das Gehege mit den tausend Kühen.
 export const JAN = { x: 335, z: 12, y: 22 };
@@ -73,6 +75,7 @@ export function yamaBoden(x, z) {
 }
 const kasten = (x, z, b, z0, z1, w = 5) => Math.max(smooth(b - w, b, Math.abs(x)), 1 - smooth(z0, z0 + w, z), smooth(z1 - w, z1, z));
 const yamaGrenze = (x, z) => Math.min(kasten(x, z, 19, 8, 33.5, 4), kasten(x, z, 1.9, 24, 52, 0.7), kasten(x, z, 12, 41, 56, 4));
+const bodhiGrenze = (x, z) => Math.min(kasten(x, z, 17, 5.2, 26, 4), kasten(x, z, 1.9, 18, 35, 0.7));
 // Weg vom Startpunkt nach Osten zu Janakas Hof
 export const wegOZ = (x) => JAN.z + (128 - JAN.z) * (1 - smooth(46, 170, x));
 const wegOY = (x) => mix(3, JAN.y, smooth(165, 285, x));
@@ -85,6 +88,7 @@ export function hofY(x, z) {
 
 // Widerstand der Hügel, 0 frei bis 1 fest. Frei sind Tal, Passweg und das Feld zwischen den Heeren
 export function grenze(x, z) {
+  if (x > YAMA.ab && z > BODHI.abZ) return bodhiGrenze(x - BODHI.x, z - BODHI.z);
   if (x > YAMA.ab) return yamaGrenze(x - YAMA.x, z - YAMA.z);
   const tal = smooth(3, 34, hangAbstand(x, z));
   if (tal === 0) return tal;
@@ -109,6 +113,7 @@ export function treppeY(z) {
 }
 
 export function gelaende(x, z) {
+  if (x > YAMA.ab && z > BODHI.abZ) return BODHI.y;
   if (x > YAMA.ab) return YAMA.y + yamaBoden(x - YAMA.x, z - YAMA.z);
   const s = z - uferZ(x);
   let h = s > 0 ? 2.1 * (1 - Math.exp(-s / 9)) : Math.max(-7, s * 0.14);

@@ -150,7 +150,7 @@ export function bueffel() {
 
 /* ---------- Versuchungen ---------- */
 export function taenzerin(i) {
-  const [ROCK, MIEDER, SCHAL, haut] = [['#b5563f', '#3f6d74', '#dba646', '#d2a078'], ['#4f7f78', '#a8402f', '#e0b9a0', '#c48f66']][i], f = new Figur(1.8), s = new Sammler(), h = new Sammler(), kz = 0.03;
+  const [ROCK, MIEDER, SCHAL, haut] = [['#b5563f', '#3f6d74', '#dba646', '#d2a078'], ['#4f7f78', '#a8402f', '#e0b9a0', '#c48f66'], ['#7d4a6b', '#c39a4a', '#a9bfae', '#cb9a72']][i], f = new Figur(1.8), s = new Sammler(), h = new Sammler(), kz = 0.03;
   s.R([[0, -0.02, 0, 0.155, 0.12], [0, 0.08, 0, 0.122, 0.096], [0, 0.18, 0.002, 0.1, 0.08], [0, 0.27, 0.008, 0.11, 0.086], [0, 0.345, 0.02, 0.134, 0.11], [0, 0.4, 0.022, 0.144, 0.115], [0, 0.455, 0.01, 0.146, 0.095], [0, 0.505, 0, 0.14, 0.075], [0, 0.54, 0, 0.085, 0.06], [0, 0.57, 0.004, 0.048, 0.049], [0, 0.65, 0.012, 0.042, 0.045], [0, 0.74, 0.024, 0.037, 0.042]], (p) => (p.y > 0.26 && p.y < 0.52 && Math.abs(p.x) < 0.2 ? (p.y < 0.285 ? GOLD2 : MIEDER) : haut), { seg: 32, n: 12, seite: X });
   const rock = rohr([[0, 0.075, 0, 0.125, 0.1], [0, -0.05, 0, 0.185, 0.155], [0, -0.3, 0, 0.27, 0.24], [0, -0.55, 0, 0.38, 0.35], [0, -0.75, 0, 0.47, 0.44], [0, -0.82, 0, 0.48, 0.45]], { seg: 80, n: 5, seite: X }), rp = rock.attributes.position; for (let k = 0; k < rp.count; k++) { const x = rp.getX(k), y = rp.getY(k), z = rp.getZ(k), w = 1 + 0.09 * Math.min(1, Math.max(0, -y * 1.6)) * Math.cos(Math.atan2(z, x) * 20); rp.setX(k, x * w); rp.setZ(k, z * w); } rock.computeVertexNormals();
   s.K(rock, (p) => (p.y < -0.76 ? GOLD : p.y < -0.71 ? '#7c2b22' : p.y < -0.68 ? GOLD : ROCK), undefined, undefined, undefined, (p) => Math.max(0, -p.y - 0.3) * 0.25);
@@ -158,7 +158,7 @@ export function taenzerin(i) {
   s.K(ring(0.068, 0.01, 6, 24), GOLD, [0, 0.548, 0.012], [1.25, 0, 0], [1.05, 1, 1]); s.K(ring(0.09, 0.007, 6, 26), GOLD2, [0, 0.522, 0.024], [1.1, 0, 0], [1.1, 1, 1]);
   s.R([[0.34, -0.35, 0.05, 0.05, 0.007], [0.27, 0.05, -0.08, 0.045, 0.009], [0.17, 0.4, -0.12, 0.045, 0.01], [0, 0.52, -0.1, 0.045, 0.01], [-0.17, 0.4, -0.12, 0.045, 0.01], [-0.27, 0.05, -0.08, 0.045, 0.009], [-0.36, -0.35, 0.03, 0.05, 0.007]], SCHAL, { seg: 8, n: 6, seite: [0, 0, 1] }, (p) => Math.max(0, 0.35 - p.y) * 0.5); f.haenge(f.k, s.fertig());
   haare(h, kz, 9); ohrschmuck(h, kz); h.K(ring(0.079, 0.009, 6, 28), GOLD, [0, 0.905, kz + 0.004], [Math.PI / 2 - 0.35, 0, 0], [1, 1.16, 1]); for (let k = -2; k <= 2; k++) h.K(dreh([[0.014, 0], [0.018, 0.016], [0.01, 0.04], [0, 0.06]], 8), k % 2 ? ROT : GOLD2, [k * 0.026, 0.93 - k * k * 0.002, kz + 0.082 - k * k * 0.006], [-0.2, k * 0.35, -k * 0.06], [1, 1, 0.45]); for (let k = 0; k < 7; k++) h.K(kugel(7, 5), k % 2 ? '#e0a05a' : '#f0e2c4', [(k - 3) * 0.026, 0.93, kz - 0.09 + Math.abs(k - 3) * 0.008], undefined, [0.018, 0.018, 0.018]);
-  kopfAn(f, h, kz, { haut: ['#dcab84', '#cf9a70'][i], dunkel: '#a06f52', lippe: '#a8392f', iris: '#3a261d', tilak: 'punkt', senk: 0.3 }, { mass: [0.95, 0.97, 0.96] });
+  kopfAn(f, h, kz, { haut: ['#dcab84', '#cf9a70', '#d5a47c'][i], dunkel: '#a06f52', lippe: '#a8392f', iris: '#3a261d', tilak: 'punkt', senk: 0.3 }, { mass: [0.95, 0.97, 0.96] });
   const p = [-0.148, 0.488, 0]; f.glied('rechts', armteil(p, [-0.3, 0.64, 0.02], [-0.13, 0.94, 0.06], [0.7, 0.7, 0.1], [0, 0.4, 1], haut, 0.7, [0.1, 0.1, 0.9, 0.05], 1), p); f.glied('links', armteil(p, [-0.34, 0.36, 0.05], [-0.5, 0.52, 0.16], [-0.6, 0.75, 0.2], [0.3, 0, 1], haut, 0.7, [0.1, 0.1, 0.9, 0.05], 1, true), [0.148, p[1], 0]);
   f.hoch = 0.9; return f;
 }

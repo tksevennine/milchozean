@@ -30,6 +30,13 @@ AUSSPRACHE = {
     'Parvati': 'Parwati',
     'Ganesha': 'Ganescha',
     'Devas': 'Dewas',
+    'Siddhartha': 'Siddharta',
+    'Sujata': 'Sudschata',
+    'Sotthiya': 'Sottija',
+    'Girimekhala': 'Girimekala',
+    'Neranjara': 'Nerandschara',
+    'Uruvela': 'Uruwela',
+    'Brahma': 'Bramma',
 }
 
 def gesprochen(t):

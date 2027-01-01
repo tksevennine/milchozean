@@ -10,7 +10,7 @@ const GOLD = '#c79d49', GOLD2 = '#d9b768', ROT = '#a8402f';
 const X = [1, 0, 0];
 
 // Gehen (Beine schwingen), Formen aus Paste (uForm), Einfärbung der Paste (uLeben), Auflösen in Licht (uLos)
-const VERT = { kopf: WIND.kopf + ' uniform float uGang,uTakt,uForm; uniform vec3 uVer;', main: WIND.main + `
+const GRUND = { kopf: WIND.kopf + ' uniform float uGang,uTakt,uForm; uniform vec3 uVer;', main: WIND.main + `
   vec3 q=p+uVer; float bein=smoothstep(.02,-.5,q.y), seit=clamp(q.x/.07,-1.,1.);
   p.z+=sin(uTakt)*seit*uGang*bein*.26; p.y+=max(0.,cos(uTakt)*seit)*uGang*bein*.07;
   if(uForm<.999){ vec3 r=normalize(q-vec3(0.,.05,0.)+.0001); vec3 l=vec3(0.,-.50,0.)+r*vec3(.30,.15,.30)*(1.+.12*sin(r.x*7.+r.y*5.));
@@ -25,8 +25,8 @@ export class Figur {
     this.u = { uGang: { value: 0 }, uTakt: { value: 0 }, uForm: { value: 1 }, uLeben: { value: 1 }, uLos: { value: 0 } };
   }
   // Netz mit Kontur an eine Gruppe hängen; ver: Versatz der Gruppe zum Figurenursprung
-  haenge(gruppe, geo, ver = [0, 0, 0], { bild, dicke = 0.8 } = {}) {
-    const un = { ...this.u, uVer: { value: V(...ver) } };
+  haenge(gruppe, geo, ver = [0, 0, 0], { bild, dicke = 0.8, vert, uniforms } = {}) {
+    const VERT = vert ? { kopf: GRUND.kopf + vert.kopf, main: vert.main + GRUND.main } : GRUND, un = { ...this.u, ...uniforms, uVer: { value: V(...ver) } };
     const frag = bild ? { kopf: FRAG.kopf + ' uniform sampler2D uGes;', main: 'c=vO.z>-.01?texture2D(uGes,vUv).rgb:texture2D(uGes,vec2(.5,.97)).rgb; randK=.22;' + FRAG.main } : FRAG;
     if (bild) un.uGes = { value: bild };
     const linie = new THREE.Mesh(geo, tusche({ vert: VERT, uniforms: un, dicke }));

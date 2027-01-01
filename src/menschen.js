@@ -56,6 +56,7 @@ export function gesicht({ haut, dunkel, lippe, iris, bart, tilak, senk = 0, brau
   else if (tilak === 'shiva') { for (const y of [0.034, 0.042, 0.05]) zug([-0.03, y - 0.002, 0, y + 0.004, 0.03, y - 0.002], 0.003, '#eee6d2'); // Aschestreifen und drittes Auge
     g.beginPath(); g.ellipse(0, 0.043, 0.0052, 0.0125, 0, 0, 7); g.fillStyle = '#f1e8d3'; g.fill(); g.lineWidth = 0.0013; g.strokeStyle = '#3a251e'; g.stroke(); g.beginPath(); g.arc(0, 0.043, 0.0036, 0, 7); g.fillStyle = '#7a2f22'; g.fill(); }
   else if (tilak === 'punkt') { g.beginPath(); g.arc(0, 0.033, 0.0052, 0, 7); g.fillStyle = '#a8301f'; g.fill(); }
+  else if (tilak === 'urna') { g.beginPath(); g.arc(0, 0.031, 0.0042, 0, 7); g.fillStyle = '#f3e2b4'; g.fill(); g.lineWidth = 0.0009; g.strokeStyle = dunkel; g.stroke(); }
   else zug([0, 0.028, 0, 0.038, 0, 0.05], 0.0036, '#a8402f');
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
 }
@@ -79,6 +80,7 @@ export const handlage = (p, fin, fl) => { const y = V(...fin).normalize(), z = V
 export function arm(s, schulter, ell, hg, haut, dick = 1, [GOLD, GOLD2, BAND] = ['#c79d49', '#d9b768', '#8f3226']) {
   const m = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), vek = V(...ell).sub(V(...schulter));
   s.R([[...m(schulter, ell, -0.2), 0.012, 0.012], [...m(schulter, ell, -0.13), 0.042 * dick, 0.044], [...schulter, 0.061 * dick, 0.063], [...m(schulter, ell, 0.45), 0.05 * dick, 0.052], [...m(schulter, ell, 0.9), 0.038, 0.038], [...m(ell, hg, 0.12), 0.041, 0.041], [...m(ell, hg, 0.4), 0.038, 0.038], [...m(ell, hg, 0.85), 0.026, 0.024], [...hg, 0.025, 0.021]], haut, { seg: 12, n: 4 });
+  if (!GOLD) return; // ohne Schmuck
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), vek.normalize()), e = new THREE.Euler().setFromQuaternion(q), p = m(schulter, ell, 0.48);
   s.K(ring(0.053 * dick, 0.009, 5, 18), GOLD, p, [e.x, e.y, e.z]); s.K(ring(0.053 * dick, 0.005, 5, 18), BAND, m(schulter, ell, 0.54), [e.x, e.y, e.z]);
   const q2 = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...hg).sub(V(...ell)).normalize()));
