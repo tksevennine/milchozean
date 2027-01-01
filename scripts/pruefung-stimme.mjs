@@ -1,8 +1,8 @@
-// Prüft in Echtzeit, dass die Stimme zu den Tafeln passt, die Szene auf sie wartet und sie sich abschalten lässt: node scripts/pruefung-stimme.mjs [milchozean|kurukshetra|ganesha|janaka|yama]
+// Prüft in Echtzeit, dass die Stimme zu den Tafeln passt, die Szene auf sie wartet und sie sich abschalten lässt: node scripts/pruefung-stimme.mjs [milchozean|kurukshetra|ganesha|janaka|yama|bodhi]
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
-const name = process.argv[2] ?? 'janaka', KNOPF = { milchozean: 'los', kurukshetra: 'los2', ganesha: 'los3', janaka: 'los4', yama: 'los5' }[name], PORT = 5180 + +(KNOPF.slice(3) || 1);
+const name = process.argv[2] ?? 'janaka', KNOPF = { milchozean: 'los', kurukshetra: 'los2', ganesha: 'los3', janaka: 'los4', yama: 'los5', bodhi: 'los6' }[name], PORT = 5180 + +(KNOPF.slice(3) || 1);
 const { chromium } = createRequire(import.meta.url)('playwright');
 const s = await createServer({ server: { port: PORT }, logLevel: 'error' }); await s.listen();
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=user-gesture-required'] });

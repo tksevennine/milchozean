@@ -49,3 +49,5 @@ button:disabled { background: #a78d74; cursor: wait; }
 #ton[hidden] { display: none; } #ton[aria-pressed="false"] { color: #7a5a43; } #ton:hover { background: #ecdfbf; }
 #ton kbd { margin-left: 9px; padding-left: 9px; border-left: 1px solid #6d3b2b88; font: inherit; }
 @media (hover: none) and (pointer: coarse) { #ton { top: 28px; right: 28px; min-height: 44px; } #ton kbd { display: none; } }
+/* Sechs Knöpfe auch auf dem Handy ganz sichtbar */
+@media (max-width: 559px) { #start { padding: 30px 28px; } .blatt { padding: 20px 18px 16px; width: 100%; } h1 { font-size: 27px; } .unter { margin: 2px 0 14px; } button.zweit { width: 100%; margin-top: 9px; padding: 10px 6px; font-size: 15px; } .hilfe { margin-top: 13px; } }
